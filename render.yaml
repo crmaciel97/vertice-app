@@ -7,8 +7,11 @@ services:
     buildCommand: npm install
     startCommand: npm start
     envVars:
+      # @supabase/supabase-js (via realtime-js) exige WebSocket nativo, disponível só
+      # a partir do Node 22 — em Node 20 o processo crasha no boot com
+      # "Node.js detected but native WebSocket not found".
       - key: NODE_VERSION
-        value: 20.18.0
+        value: 22.11.0
       # FRONTEND_URL precisa da URL completa (https://...) do site estático, que só
       # existe depois do primeiro deploy — preencha manualmente no painel do Render
       # assim que o serviço vertice-frontend estiver no ar (ver passo a passo).
