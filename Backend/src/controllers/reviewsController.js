@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
 import { primeiroIntervaloRevisao } from '../services/modelosEstudo.js'
+import { creditarRevisaoConcluida } from '../services/vPoints.js'
 
 export async function listarRevisoes(req, res) {
   const { data, error } = await supabaseAdmin
@@ -65,6 +66,7 @@ export async function concluirRevisao(req, res) {
   if (erroBusca) return res.status(404).json({ erro: 'Revisão não encontrada.' })
 
   await supabaseAdmin.from('reviews').update({ concluida: true, desempenho }).eq('id', req.params.id)
+  await creditarRevisaoConcluida(req.usuario.id, req.params.id)
 
   // intervalo adaptativo simples: desempenho 1-2 = 2 dias, 3 = 5 dias, 4 = 10 dias, 5 = 21 dias
   const intervalos = { 1: 2, 2: 2, 3: 5, 4: 10, 5: 21 }

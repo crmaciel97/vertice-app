@@ -1,6 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
 import { verticeIaApi } from '../../services/verticeIaApi.js'
+import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
+import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import IncidenciaProvas from './IncidenciaProvas.jsx'
 import ModalAdicionarErro from './ModalAdicionarErro.jsx'
 
@@ -15,29 +18,56 @@ const MODOS = [
   { valor: 'ensinar_do_zero', label: 'Ensine do zero' },
 ]
 
-// Vértice IA (seção 8.9): Tutor de questões com 5 modos fixos + upload de texto/imagem/PDF.
-// Cada resposta oferece "Adicionar ao Caderno de Erros" e "Agendar revisão".
+const SUGESTOES = [
+  'Resolva: "Se 2x + 3y = 12 e x - y = 1, qual o valor de x?"',
+  'Explique o princípio da legalidade no Direito Administrativo.',
+  'Quais são os erros mais comuns em concordância verbal?',
+  'Ensine do zero: controle de constitucionalidade difuso x concentrado.',
+]
+
+// Vértice IA (seção 8.9): Tutor de questões com 5 modos fixos + upload de texto/imagem/
+// PDF. Histórico persiste no banco (ai_interactions) e é recarregado ao abrir a tela —
+// antes só existia em memória e sumia a cada reload. Respostas renderizam Markdown.
+// Contexto de concurso (banca/cargo) é enviado junto, pra respostas mais direcionadas.
 export default function VerticeIa() {
   const inputRef = useRef(null)
+  const fimDoHistoricoRef = useRef(null)
+  const { concursos, concursoSelecionadoId, setConcursoSelecionadoId } = useConcursos()
   const [abaAtiva, setAbaAtiva] = useState('chat')
   const [modo, setModo] = useState('mostrar_solucao')
   const [pergunta, setPergunta] = useState('')
   const [arquivo, setArquivo] = useState(null)
   const [historico, setHistorico] = useState([])
+  const [carregandoHistorico, setCarregandoHistorico] = useState(true)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
   const [interacaoParaErro, setInteracaoParaErro] = useState(null)
 
-  async function enviar(e) {
-    e.preventDefault()
-    if (!pergunta.trim() && !arquivo) return
+  useEffect(() => {
+    verticeIaApi
+      .historico()
+      .then((lista) => {
+        // histórico vem do mais recente pro mais antigo (ORDER BY criado_em desc) —
+        // inverte pra exibir em ordem cronológica, e descarta interações de incidência
+        // (essas vivem na própria aba Incidência, não fazem sentido misturadas no chat).
+        const doChat = lista.filter((h) => h.modo !== 'incidencia_provas').reverse()
+        setHistorico(doChat.map((h) => ({ modo: h.modo, pergunta: h.pergunta, resposta: h.resposta, id: h.id })))
+      })
+      .finally(() => setCarregandoHistorico(false))
+  }, [])
+
+  useEffect(() => {
+    fimDoHistoricoRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [historico])
+
+  async function enviarTexto(textoPergunta) {
+    if (!textoPergunta.trim() && !arquivo) return
 
     setErro('')
     setEnviando(true)
-    const perguntaEnviada = pergunta
     try {
-      const resposta = await verticeIaApi.chat(modo, pergunta, arquivo)
-      setHistorico((prev) => [...prev, { modo, pergunta: perguntaEnviada || '(anexo)', resposta: resposta.resposta }])
+      const resposta = await verticeIaApi.chat(modo, textoPergunta, arquivo, concursoSelecionadoId)
+      setHistorico((prev) => [...prev, { modo, pergunta: textoPergunta || '(anexo)', resposta: resposta.resposta, id: resposta.interacaoId }])
       setPergunta('')
       setArquivo(null)
       if (inputRef.current) inputRef.current.value = ''
@@ -48,11 +78,22 @@ export default function VerticeIa() {
     }
   }
 
+  function enviar(e) {
+    e.preventDefault()
+    enviarTexto(pergunta)
+  }
 
   return (
     <div className="mx-auto max-w-3xl">
-      <p className="eyebrow">VÉRTICE IA</p>
-      <h1 className="mt-2 font-display text-3xl font-bold">Tutor de questões</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="eyebrow">VÉRTICE IA</p>
+          <h1 className="mt-2 font-display text-3xl font-bold">Tutor de questões</h1>
+        </div>
+        {concursos.length > 0 && (
+          <SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />
+        )}
+      </div>
 
       <div className="mt-4 flex gap-2 border-b border-slate">
         <button
@@ -87,29 +128,49 @@ export default function VerticeIa() {
             ))}
           </div>
 
-          <div className="mt-6 space-y-4">
-            {historico.map((h, i) => (
-              <div key={i} className="space-y-2">
-                <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-slate px-4 py-2.5 text-sm">{h.pergunta}</div>
-                <div className="max-w-[90%] rounded-2xl rounded-tl-sm border border-slate-2 bg-graphite px-4 py-3 text-sm">
-                  <p className="whitespace-pre-wrap">{h.resposta}</p>
-                  <div className="mt-3 flex gap-3 border-t border-slate pt-2">
-                    <button onClick={() => setInteracaoParaErro(h)} className="text-xs text-electric-cyan hover:underline">
-                      + Adicionar ao Caderno de Erros
-                    </button>
+          <div className="mt-6 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+            {carregandoHistorico ? (
+              <div className="flex justify-center py-10">
+                <Simbolo size={28} className="animate-pulse opacity-40" />
+              </div>
+            ) : (
+              <>
+                {historico.map((h, i) => (
+                  <div key={h.id ?? i} className="space-y-2">
+                    <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-slate px-4 py-2.5 text-sm">{h.pergunta}</div>
+                    <div className="max-w-[90%] rounded-2xl rounded-tl-sm border border-slate-2 bg-graphite px-4 py-3 text-sm">
+                      <div className="prose-vertice">
+                        <ReactMarkdown>{h.resposta}</ReactMarkdown>
+                      </div>
+                      <div className="mt-3 flex gap-3 border-t border-slate pt-2">
+                        <button onClick={() => setInteracaoParaErro(h)} className="text-xs text-electric-cyan hover:underline">
+                          + Adicionar ao Caderno de Erros
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                ))}
 
-            {historico.length === 0 && (
-              <div className="card border-dashed border-slate-2 py-10 text-center">
-                <Simbolo size={28} className="mx-auto opacity-40" />
-                <p className="mt-3 text-sm text-muted">
-                  Digite uma pergunta ou anexe um PDF/imagem de questão para começar.
-                </p>
-              </div>
+                {historico.length === 0 && (
+                  <div className="card border-dashed border-slate-2 py-10 text-center">
+                    <Simbolo size={28} className="mx-auto opacity-40" />
+                    <p className="mt-3 text-sm text-muted">Digite uma pergunta ou anexe um PDF/imagem de questão para começar.</p>
+                    <div className="mx-auto mt-5 max-w-md space-y-2">
+                      {SUGESTOES.map((s) => (
+                        <button
+                          key={s}
+                          onClick={() => enviarTexto(s)}
+                          className="block w-full rounded-lg border border-slate-2 px-3 py-2 text-left text-xs text-muted transition hover:border-electric-cyan/40 hover:text-offwhite"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
+            <div ref={fimDoHistoricoRef} />
           </div>
 
           <form onSubmit={enviar} className="mt-6">

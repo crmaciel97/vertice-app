@@ -1,6 +1,32 @@
 export default function AvaliacaoRedacao({ redacao, aoFechar }) {
   const avaliacao = redacao.essay_evaluations?.[0]
-  if (!avaliacao) return null
+
+  // Sem isso, uma redação com status "erro" (a IA falhou ao avaliar) ou "avaliando"
+  // (ainda em processamento) simplesmente não mostrava nada ao clicar — parecia que o
+  // conteúdo tinha sumido, quando na verdade nunca existiu avaliação pra essa redação.
+  if (!avaliacao) {
+    return (
+      <div className="card border-slate-2">
+        <div className="flex items-center justify-between">
+          <p className="eyebrow">AVALIAÇÃO DA REDAÇÃO</p>
+          {aoFechar && (
+            <button onClick={aoFechar} className="text-xs text-muted hover:text-offwhite">
+              Fechar
+            </button>
+          )}
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          {redacao.status === 'erro'
+            ? 'A avaliação desta redação falhou (erro da IA ao processar). Envie uma nova redação para tentar de novo.'
+            : 'Esta redação ainda está sendo avaliada — aguarde e recarregue a página.'}
+        </p>
+        <details className="mt-4 border-t border-slate pt-3">
+          <summary className="cursor-pointer text-xs text-electric-cyan hover:underline">Ver texto enviado</summary>
+          <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{redacao.texto_extraido}</p>
+        </details>
+      </div>
+    )
+  }
 
   return (
     <div className="card border-slate-2">

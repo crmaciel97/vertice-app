@@ -2,6 +2,7 @@ import { supabaseAdmin } from '../config/supabaseClient.js'
 import { chamarIaJson, IaNaoConfiguradaError } from '../services/ia.js'
 import { debitarCreditos, LimiteIaAtingidoError } from '../services/creditosIa.js'
 import { recalcularClassificacaoDesempenho } from '../services/analiseDesempenho.js'
+import { creditarQuestoesCertas, creditarSimuladoConcluido } from '../services/vPoints.js'
 
 const CUSTO_CREDITOS_POR_QUESTAO = 1
 
@@ -222,6 +223,7 @@ export async function responderSimulado(req, res) {
   const linhasAttempts = respostas.map((r) => ({
     user_id: req.usuario.id,
     question_id: r.questionId,
+    mock_exam_id: req.params.id,
     resposta_dada: r.respostaDada,
     acertou: r.respostaDada === questaoPorId[r.questionId]?.resposta_correta,
     tempo_gasto_segundos: r.tempoGastoSegundos ?? null,
@@ -254,6 +256,12 @@ export async function responderSimulado(req, res) {
     await recalcularClassificacaoDesempenho(req.usuario.id, targetExamId)
   }
 
+  // V-Points: pontos pelas questões certas + bônus fixo por concluir o simulado inteiro.
+  if (totalAcertos > 0) {
+    await creditarQuestoesCertas(req.usuario.id, totalAcertos, req.params.id)
+  }
+  await creditarSimuladoConcluido(req.usuario.id, req.params.id)
+
   // Detalhe por questão para a tela de resultado (revisão de acertos/erros + envio ao
   // Caderno de Erros): junta a questão, a resposta dada e o contexto de disciplina/assunto.
   const detalheQuestoes = linhasAttempts.map((attempt, i) => {
@@ -277,4 +285,71 @@ export async function responderSimulado(req, res) {
   })
 
   res.status(201).json({ resultado, totalAcertos, totalQuestoes: respostas.length, nota, questoes: detalheQuestoes })
+}
+
+// GET /mock-exams/:id/detalhe — mesmo formato de detalhe por questão que
+// responderSimulado devolve na hora, mas reconstruído a partir do que já foi
+// persistido (question_attempts.mock_exam_id, migração 010) — corrige o bug de
+// histórico de simulados só mostrar nota/data, nunca o que foi respondido.
+export async function obterDetalheSimulado(req, res) {
+  const mockExamId = req.params.id
+
+  const { data: attempts } = await supabaseAdmin
+    .from('question_attempts')
+    .select('id, question_id, resposta_dada, acertou, criado_em')
+    .eq('user_id', req.usuario.id)
+    .eq('mock_exam_id', mockExamId)
+    .order('criado_em', { ascending: true })
+
+  if (!attempts || attempts.length === 0) {
+    return res.status(404).json({ erro: 'Nenhum detalhe encontrado para este simulado (pode ser um registro manual, sem questões).' })
+  }
+
+  const questionIds = attempts.map((a) => a.question_id)
+  const { data: questoes } = await supabaseAdmin
+    .from('questions')
+    .select('id, enunciado, alternativas, resposta_correta, justificativa, syllabus_item_id, syllabus_subject_id')
+    .in('id', questionIds)
+  const questaoPorId = Object.fromEntries((questoes ?? []).map((q) => [q.id, q]))
+
+  const itemIds = [...new Set((questoes ?? []).map((q) => q.syllabus_item_id).filter(Boolean))]
+  let disciplinaPorItemId = {}
+  if (itemIds.length > 0) {
+    const { data: itens } = await supabaseAdmin
+      .from('syllabus_items')
+      .select('id, assunto, subassunto, syllabus_subjects(nome)')
+      .in('id', itemIds)
+    disciplinaPorItemId = Object.fromEntries(
+      (itens ?? []).map((i) => [i.id, { disciplina: i.syllabus_subjects?.nome ?? null, assunto: i.assunto, subassunto: i.subassunto }]),
+    )
+  }
+
+  const subjectIds = [...new Set((questoes ?? []).map((q) => q.syllabus_subject_id).filter(Boolean))]
+  let disciplinaPorSubjectId = {}
+  if (subjectIds.length > 0) {
+    const { data: materias } = await supabaseAdmin.from('syllabus_subjects').select('id, nome').in('id', subjectIds)
+    disciplinaPorSubjectId = Object.fromEntries((materias ?? []).map((m) => [m.id, m.nome]))
+  }
+
+  const questoesDetalhadas = attempts.map((attempt) => {
+    const questao = questaoPorId[attempt.question_id]
+    const contexto = disciplinaPorItemId[questao?.syllabus_item_id] ?? {
+      disciplina: disciplinaPorSubjectId[questao?.syllabus_subject_id] ?? null,
+    }
+    return {
+      questionAttemptId: attempt.id,
+      questionId: attempt.question_id,
+      enunciado: questao?.enunciado ?? null,
+      alternativas: questao?.alternativas ?? [],
+      respostaDada: attempt.resposta_dada,
+      respostaCorreta: questao?.resposta_correta ?? null,
+      acertou: attempt.acertou,
+      justificativa: questao?.justificativa ?? null,
+      disciplina: contexto.disciplina ?? null,
+      assunto: contexto.assunto ?? null,
+      subassunto: contexto.subassunto ?? null,
+    }
+  })
+
+  res.json({ questoes: questoesDetalhadas })
 }

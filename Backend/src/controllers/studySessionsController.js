@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
+import { creditarHorasEstudo, creditarQuestoesCertas } from '../services/vPoints.js'
 
 // Sessão de Estudo / Focus Mode (seção 8.7). Inicia uma sessão vinculada a um assunto
 // do edital (normalmente o que o Motor Vértice priorizou), e ao finalizar registra os
@@ -67,6 +68,15 @@ export async function finalizarSessao(req, res) {
       .update({ atualizado_em: new Date().toISOString() })
       .eq('id', sessao.syllabus_item_id)
       .eq('user_id', req.usuario.id)
+  }
+
+  // V-Points: credita pela hora estudada e pelas questões certas desta sessão —
+  // sessões descartadas (nunca finalizadas) nunca chegam aqui, então não geram pontos.
+  if (sessao.duracao_liquida_segundos > 0) {
+    await creditarHorasEstudo(req.usuario.id, sessao.duracao_liquida_segundos, sessao.id)
+  }
+  if (questoesAcertos > 0) {
+    await creditarQuestoesCertas(req.usuario.id, questoesAcertos, sessao.id)
   }
 
   res.json(sessao)

@@ -8,7 +8,7 @@ const ITENS_MENU = [
   { path: '/estudar', label: 'Estudar' },
   { path: '/dashboard', label: 'Dashboard' },
   { path: '/cronograma', label: 'Plano de Estudos' },
-  { path: '/calendario-provas', label: 'Calendário' },
+  { path: '/calendario-provas', label: 'Calendário de Provas' },
   { path: '/edital', label: 'Edital' },
   { path: '/revisoes', label: 'Revisões' },
   { path: '/vertice-ia', label: 'Vértice IA' },

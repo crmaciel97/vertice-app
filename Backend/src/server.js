@@ -26,6 +26,7 @@ import dreamBoardRoutes from './routes/dreamBoard.js'
 import bancoDeHorasRoutes from './routes/bancoDeHoras.js'
 import redacaoRoutes from './routes/redacao.js'
 import modelosEstudoRoutes from './routes/modelosEstudo.js'
+import adminRoutes from './routes/admin.js'
 
 const app = express()
 
@@ -66,6 +67,7 @@ app.use('/dream-board', dreamBoardRoutes)
 app.use('/banco-de-horas', bancoDeHorasRoutes)
 app.use('/redacao', redacaoRoutes)
 app.use('/modelos-estudo', modelosEstudoRoutes)
+app.use('/admin', adminRoutes)
 
 const porta = process.env.PORT ?? 3333
 app.listen(porta, () => {

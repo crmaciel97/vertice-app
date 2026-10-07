@@ -13,14 +13,21 @@ const INSTRUCOES_POR_MODO = {
   ensinar_do_zero: 'Explique o assunto do zero, como se o usuário nunca tivesse visto isso antes, antes de tocar na questão específica.',
 }
 
-function montarPrompt({ modo, pergunta, textoAnexo }) {
+function montarPrompt({ modo, pergunta, textoAnexo, concurso }) {
   const instrucao = INSTRUCOES_POR_MODO[modo]
   const contexto = textoAnexo ? `\n\nMATERIAL ANEXADO PELO USUÁRIO:\n"""${textoAnexo.slice(0, 20000)}"""` : ''
+  // Contexto de concurso (item 5 do feedback): sem isso, a IA respondia perguntas de
+  // forma genérica sem saber pra qual banca/cargo o aluno está se preparando — relevante
+  // sobretudo em Direito, onde bancas diferentes cobram ênfases diferentes.
+  const contextoConcurso = concurso
+    ? `\n\nO usuário está se preparando para: ${concurso.nome_concurso}${concurso.cargo ? ` (cargo: ${concurso.cargo})` : ''}${concurso.orgao ? ` — órgão ${concurso.orgao}` : ''}${concurso.banca ? `, banca ${concurso.banca}` : ''}. Adapte o nível e o estilo da resposta a esse contexto quando fizer sentido (ex: jurisprudência/posição que a banca costuma cobrar).`
+    : ''
 
   return `Você é o Vértice IA, tutor de questões para concursos públicos. Modo: ${modo}.
 ${instrucao}
 
 Para questões de Direito, cite o dispositivo legal quando aplicável e NUNCA invente jurisprudência.
+Formate a resposta em Markdown (negrito, listas, blocos de código quando houver fórmula/código) para ficar fácil de ler.${contextoConcurso}
 
 PERGUNTA DO USUÁRIO:
 """${pergunta}"""${contexto}`
@@ -30,7 +37,7 @@ PERGUNTA DO USUÁRIO:
 // mostrar solução, ensinar do zero). Aceita texto e, opcionalmente, um PDF anexado
 // (extrai o texto e manda como contexto).
 export async function chat(req, res) {
-  const { modo, pergunta } = req.body
+  const { modo, pergunta, targetExamId } = req.body
 
   if (!modo || !INSTRUCOES_POR_MODO[modo]) {
     return res.status(400).json({ erro: `modo deve ser um de: ${Object.keys(INSTRUCOES_POR_MODO).join(', ')}` })
@@ -45,9 +52,20 @@ export async function chat(req, res) {
       textoAnexo = await extrairTextoPdf(req.file.buffer)
     }
 
+    let concurso = null
+    if (targetExamId) {
+      const { data } = await supabaseAdmin
+        .from('target_exams')
+        .select('nome_concurso, cargo, orgao, banca')
+        .eq('id', targetExamId)
+        .eq('user_id', req.usuario.id)
+        .maybeSingle()
+      concurso = data
+    }
+
     await debitarCreditos(req.usuario.id, CUSTO_CREDITOS_CHAT)
 
-    const { texto } = await chamarIaTexto({ prompt: montarPrompt({ modo, pergunta: pergunta ?? '(ver anexo)', textoAnexo }) })
+    const { texto } = await chamarIaTexto({ prompt: montarPrompt({ modo, pergunta: pergunta ?? '(ver anexo)', textoAnexo, concurso }) })
 
     const { data: interacao } = await supabaseAdmin
       .from('ai_interactions')

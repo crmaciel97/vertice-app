@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { mockExamsApi } from '../../services/mockExamsApi.js'
+import { simuladosIaApi } from '../../services/simuladosIaApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
@@ -16,6 +17,9 @@ export default function Simulados() {
   const [carregando, setCarregando] = useState(true)
   const [simuladoEmExecucao, setSimuladoEmExecucao] = useState(null) // { simulado, questoes }
   const [resultadoFinal, setResultadoFinal] = useState(null)
+  const [resultadoReaberto, setResultadoReaberto] = useState(false)
+  const [carregandoDetalhe, setCarregandoDetalhe] = useState(null) // id do simulado cujo detalhe está sendo buscado
+  const [erroDetalhe, setErroDetalhe] = useState(null)
 
   useEffect(() => {
     if (!concursoSelecionadoId) {
@@ -40,8 +44,33 @@ export default function Simulados() {
 
   function aoFinalizarExecucao(resultado) {
     setSimuladoEmExecucao(null)
+    setResultadoReaberto(false)
     setResultadoFinal(resultado)
     mockExamsApi.listar(concursoSelecionadoId).then(setSimulados)
+  }
+
+  // Ao clicar num simulado do histórico: busca o detalhe por questão (GET
+  // /mock-exams/:id/detalhe) e monta o mesmo formato que ResultadoSimulado espera —
+  // antes disso não existia, então o histórico só mostrava nota/data, nunca o que foi
+  // respondido.
+  async function abrirDetalhe(simulado) {
+    setErroDetalhe(null)
+    setCarregandoDetalhe(simulado.id)
+    try {
+      const { questoes } = await simuladosIaApi.obterDetalhe(simulado.id)
+      const resultado = simulado.mock_results?.[0]
+      setResultadoReaberto(true)
+      setResultadoFinal({
+        nota: resultado?.nota ?? 0,
+        totalAcertos: resultado?.total_acertos ?? 0,
+        totalQuestoes: resultado?.total_questoes ?? 0,
+        questoes,
+      })
+    } catch (err) {
+      setErroDetalhe(err.message)
+    } finally {
+      setCarregandoDetalhe(null)
+    }
   }
 
   if (carregandoConcursos || carregando) {
@@ -57,7 +86,7 @@ export default function Simulados() {
   }
 
   if (resultadoFinal) {
-    return <ResultadoSimulado resultado={resultadoFinal} aoFechar={() => setResultadoFinal(null)} />
+    return <ResultadoSimulado resultado={resultadoFinal} reaberto={resultadoReaberto} aoFechar={() => setResultadoFinal(null)} />
   }
 
   if (simuladoEmExecucao) {
@@ -112,12 +141,18 @@ export default function Simulados() {
             <GraficoEvolucao simulados={simulados} />
           </div>
 
+          {erroDetalhe && <p className="mt-4 text-xs text-danger">{erroDetalhe}</p>}
+
           <div className="mt-6 space-y-2">
             {simulados
               .slice()
               .reverse()
               .map((s) => (
-                <div key={s.id} className="flex items-center justify-between rounded-lg border border-slate-2 px-4 py-3">
+                <div
+                  key={s.id}
+                  onClick={() => abrirDetalhe(s)}
+                  className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-2 px-4 py-3 transition hover:border-electric-cyan/40"
+                >
                   <div>
                     <p className="text-sm font-medium">{s.nome}</p>
                     <p className="text-xs text-muted">{new Date(`${s.data_realizado}T00:00:00`).toLocaleDateString('pt-BR')}</p>
@@ -127,7 +162,14 @@ export default function Simulados() {
                       {s.mock_results?.[0]?.total_acertos}/{s.mock_results?.[0]?.total_questoes} ·{' '}
                       <span className="text-performance-green">{s.mock_results?.[0]?.nota}%</span>
                     </span>
-                    <button onClick={() => remover(s.id)} className="text-xs text-muted hover:text-danger">
+                    {carregandoDetalhe === s.id && <span className="text-xs text-muted">abrindo...</span>}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        remover(s.id)
+                      }}
+                      className="text-xs text-muted hover:text-danger"
+                    >
                       remover
                     </button>
                   </div>

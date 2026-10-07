@@ -32,4 +32,37 @@
   .eyebrow {
     @apply font-mono text-xs tracking-wide text-performance-green;
   }
+
+  /* Markdown das respostas do Vértice IA (react-markdown) — sem plugin de typography,
+     só os elementos que a IA de fato usa: parágrafo, negrito, listas, código inline. */
+  .prose-vertice p {
+    @apply mb-2 leading-relaxed last:mb-0;
+  }
+  .prose-vertice strong {
+    @apply font-semibold text-offwhite;
+  }
+  .prose-vertice ul,
+  .prose-vertice ol {
+    @apply mb-2 ml-5 space-y-1 last:mb-0;
+  }
+  .prose-vertice ul {
+    @apply list-disc;
+  }
+  .prose-vertice ol {
+    @apply list-decimal;
+  }
+  .prose-vertice code {
+    @apply rounded bg-obsidian px-1.5 py-0.5 font-mono text-xs text-electric-cyan;
+  }
+  .prose-vertice pre {
+    @apply mb-2 overflow-x-auto rounded-lg bg-obsidian p-3 last:mb-0;
+  }
+  .prose-vertice pre code {
+    @apply bg-transparent p-0;
+  }
+  .prose-vertice h1,
+  .prose-vertice h2,
+  .prose-vertice h3 {
+    @apply mb-1.5 mt-3 font-display font-semibold text-offwhite first:mt-0;
+  }
 }

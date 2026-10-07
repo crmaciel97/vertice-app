@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import RotaProtegida from './components/RotaProtegida.jsx'
+import RotaAdmin from './components/RotaAdmin.jsx'
 import LayoutApp from './components/LayoutApp.jsx'
 
 import Landing from './pages/Landing/Landing.jsx'
@@ -31,6 +32,7 @@ import Recompensas from './pages/Recompensas/Recompensas.jsx'
 import Concursos from './pages/Concursos/Concursos.jsx'
 import Redacao from './pages/Redacao/Redacao.jsx'
 import Configuracoes from './pages/Configuracoes/Configuracoes.jsx'
+import Admin from './pages/Admin/Admin.jsx'
 
 // Fase 4: Edital Inteligente (upload + extração por IA + revisão humana), Motor
 // Vértice ligado a dados reais, Desempenho com gráficos, Insights de cronograma,
@@ -76,6 +78,12 @@ export default function App() {
             <Route path="/redacao" element={<Redacao />} />
             <Route path="/configuracoes" element={<Configuracoes />} />
           </Route>
+        </Route>
+
+        {/* Admin: rota separada, fora do LayoutApp comum — não aparece no menu lateral,
+            só acessível por URL direta e protegida por profile.role === 'admin'. */}
+        <Route element={<RotaAdmin />}>
+          <Route path="/admin" element={<Admin />} />
         </Route>
 
         <Route path="*" element={<EmBreve titulo="Página não encontrada" />} />

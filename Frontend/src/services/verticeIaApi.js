@@ -20,11 +20,12 @@ async function requisicaoMultipart(caminho, formData) {
 
 export const verticeIaApi = {
   historico: () => api.get('/vertice-ia/historico'),
-  chat: (modo, pergunta, arquivo) => {
+  chat: (modo, pergunta, arquivo, targetExamId) => {
     const formData = new FormData()
     formData.append('modo', modo)
     if (pergunta) formData.append('pergunta', pergunta)
     if (arquivo) formData.append('arquivo', arquivo)
+    if (targetExamId) formData.append('targetExamId', targetExamId)
     return requisicaoMultipart('/vertice-ia/chat', formData)
   },
   incidencia: (targetExamId, disciplina, arquivo) => {

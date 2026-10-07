@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { verificarSessao } from '../middlewares/verificarSessao.js'
 import { listarSimulados, criarSimulado, removerSimulado } from '../controllers/mockExamsController.js'
-import { gerarSimulado, responderSimulado } from '../controllers/simuladosIaController.js'
+import { gerarSimulado, responderSimulado, obterDetalheSimulado } from '../controllers/simuladosIaController.js'
 
 const router = Router()
 
@@ -11,5 +11,6 @@ router.post('/', criarSimulado)
 router.delete('/:id', removerSimulado)
 router.post('/gerar', gerarSimulado)
 router.post('/:id/responder', responderSimulado)
+router.get('/:id/detalhe', obterDetalheSimulado)
 
 export default router

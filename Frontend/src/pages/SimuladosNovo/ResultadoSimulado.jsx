@@ -78,7 +78,7 @@ function CardQuestaoResultado({ questao, indice }) {
   )
 }
 
-export default function ResultadoSimulado({ resultado, aoFechar }) {
+export default function ResultadoSimulado({ resultado, aoFechar, reaberto = false }) {
   const questoes = resultado.questoes ?? []
   const erradas = questoes.filter((q) => !q.acertou)
   const acertadas = questoes.filter((q) => q.acertou)
@@ -86,12 +86,14 @@ export default function ResultadoSimulado({ resultado, aoFechar }) {
   return (
     <div className="mx-auto max-w-2xl pb-16">
       <div className="py-10 text-center">
-        <p className="eyebrow justify-center flex">SIMULADO CONCLUÍDO</p>
+        <p className="eyebrow justify-center flex">{reaberto ? 'DETALHE DO SIMULADO' : 'SIMULADO CONCLUÍDO'}</p>
         <p className="mt-3 font-mono text-5xl font-bold text-performance-green">{resultado.nota}%</p>
         <p className="mt-2 text-sm text-muted">
           {resultado.totalAcertos} de {resultado.totalQuestoes} questões corretas
         </p>
-        <p className="mt-1 text-xs text-muted">A classificação de matérias fortes/fracas em Desempenho já foi atualizada.</p>
+        {!reaberto && (
+          <p className="mt-1 text-xs text-muted">A classificação de matérias fortes/fracas em Desempenho já foi atualizada.</p>
+        )}
       </div>
 
       {questoes.length > 0 && (

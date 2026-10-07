@@ -2,6 +2,7 @@ import { supabaseAdmin } from '../config/supabaseClient.js'
 import { chamarIaJson, IaNaoConfiguradaError } from '../services/ia.js'
 import { debitarCreditos, LimiteIaAtingidoError } from '../services/creditosIa.js'
 import { extrairTextoRedacao } from '../services/extrairTextoRedacao.js'
+import { creditarRedacaoAvaliada } from '../services/vPoints.js'
 
 const CUSTO_CREDITOS_AVALIACAO = 15
 const BUCKET = 'essay-uploads'
@@ -151,6 +152,7 @@ export async function enviarRedacao(req, res) {
     if (erroAvaliacao) return res.status(500).json({ erro: erroAvaliacao.message })
 
     await supabaseAdmin.from('essays').update({ status: 'avaliada' }).eq('id', essay.id)
+    await creditarRedacaoAvaliada(req.usuario.id, essay.id)
 
     res.status(201).json({ ...essay, status: 'avaliada', essay_evaluations: [avaliacao] })
   } catch (erro) {
