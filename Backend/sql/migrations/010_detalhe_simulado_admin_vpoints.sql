@@ -66,6 +66,7 @@ create table if not exists v_points_ledger (
 );
 
 alter table v_points_ledger enable row level security;
+drop policy if exists "v_points_ledger_select_proprio" on v_points_ledger;
 create policy "v_points_ledger_select_proprio" on v_points_ledger for select using (auth.uid() = user_id);
 
 -- rewards.custo_vpoints e a tabela reward_redemptions já existiam no schema original
