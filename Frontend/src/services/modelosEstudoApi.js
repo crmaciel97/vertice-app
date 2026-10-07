@@ -5,5 +5,7 @@ export const modelosEstudoApi = {
   obterAtual: () => api.get('/modelos-estudo/atual'),
   definir: (modeloEstudo) => api.put('/modelos-estudo/atual', { modeloEstudo }),
   definirProtegido: (blocoId, protegido) => api.put(`/modelos-estudo/protegido/${blocoId}`, { protegido }),
-  gerarAgenda: (targetExamId) => api.post('/modelos-estudo/gerar-agenda', { targetExamId }),
+  preVisualizar: (targetExamId, horasSemanais) =>
+    api.get(`/modelos-estudo/pre-visualizar?targetExamId=${targetExamId}&horasSemanais=${horasSemanais}`),
+  gerarAgenda: (targetExamId, horasSemanais) => api.post('/modelos-estudo/gerar-agenda', { targetExamId, horasSemanais }),
 }

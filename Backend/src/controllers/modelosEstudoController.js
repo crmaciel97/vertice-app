@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
 import { MODELOS_ESTUDO, obterConfiguracaoModelo } from '../services/modelosEstudo.js'
-import { gerarAgendaAutomatica } from '../services/geradorAgenda.js'
+import { gerarAgendaAutomatica, prevVerAgenda } from '../services/geradorAgenda.js'
 
 // Lista os 4 modelos disponíveis com seus parâmetros — alimenta a tela de escolha.
 export async function listarModelos(req, res) {
@@ -50,17 +50,46 @@ export async function definirProtegido(req, res) {
   res.json(data)
 }
 
-// POST /modelos-estudo/gerar-agenda — distribui blocos de "Estudo" no Cronograma
-// proporcionalmente ao peso de cada matéria no edital, respeitando os blocos
-// protegidos. Só funciona para modelos != manual.
-export async function gerarAgenda(req, res) {
-  const { targetExamId } = req.body
+// GET /modelos-estudo/pre-visualizar?targetExamId=...&horasSemanais=...
+// Chamado ANTES de gerar: mostra quantas horas a meta pede e se os horários já
+// bloqueados (protegidos) deixam espaço suficiente — pra avisar o conflito antes do
+// aluno confirmar, não depois de já ter sobrescrito o Cronograma.
+export async function preVisualizarAgenda(req, res) {
+  const { targetExamId, horasSemanais } = req.query
   if (!targetExamId) return res.status(400).json({ erro: 'targetExamId é obrigatório.' })
 
   const { data: profile } = await supabaseAdmin.from('profiles').select('modelo_estudo').eq('id', req.usuario.id).single()
 
   try {
-    const resultado = await gerarAgendaAutomatica(req.usuario.id, targetExamId, profile?.modelo_estudo)
+    const resultado = await prevVerAgenda(
+      req.usuario.id,
+      targetExamId,
+      profile?.modelo_estudo,
+      horasSemanais !== undefined ? Number(horasSemanais) : undefined,
+    )
+    res.json(resultado)
+  } catch (erro) {
+    res.status(422).json({ erro: erro.message })
+  }
+}
+
+// POST /modelos-estudo/gerar-agenda — distribui blocos de "Estudo" no Cronograma
+// proporcionalmente ao peso de cada matéria no edital, respeitando os blocos
+// protegidos. Só funciona para modelos != manual. horasSemanais é opcional — se não
+// vier, usa o que já está salvo no profile (compatibilidade com o fluxo antigo).
+export async function gerarAgenda(req, res) {
+  const { targetExamId, horasSemanais } = req.body
+  if (!targetExamId) return res.status(400).json({ erro: 'targetExamId é obrigatório.' })
+
+  const { data: profile } = await supabaseAdmin.from('profiles').select('modelo_estudo').eq('id', req.usuario.id).single()
+
+  try {
+    const resultado = await gerarAgendaAutomatica(req.usuario.id, targetExamId, profile?.modelo_estudo, horasSemanais)
+
+    if (horasSemanais !== undefined) {
+      await supabaseAdmin.from('profiles').update({ horas_semanais_disponiveis: horasSemanais }).eq('id', req.usuario.id)
+    }
+
     res.json(resultado)
   } catch (erro) {
     res.status(422).json({ erro: erro.message })

@@ -1,27 +1,31 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
 import { obterConfiguracaoModelo } from './modelosEstudo.js'
 
-const HORAS_DO_DIA = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
+// Horário plausível de estudo (06h-23h) — evita o gerador empilhar blocos de
+// madrugada só porque tecnicamente estavam "livres" na grade de 24h.
+const HORAS_DO_DIA = Array.from({ length: 18 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`)
 const DIAS = [0, 1, 2, 3, 4, 5, 6] // domingo..sábado, igual ao resto do app
 
-// Gera os blocos de "Estudo" do Cronograma automaticamente, distribuindo o tempo entre
-// matérias proporcionalmente ao peso delas no edital (Pareto, mesmo princípio do fator
-// pesoEdital do Motor Vértice) e alternando matérias entre dias (interleaving — Rohrer &
-// Taylor) em vez de empilhar a mesma matéria em blocos longos.
-//
-// NUNCA sobrescreve um bloco marcado como protegido (horário intocável que o aluno
-// definiu, ex: refeição, translado). Só sobrescreve blocos vazios ou blocos que o
-// próprio gerador criou numa rodada anterior (gerado_automaticamente = true) — blocos
-// que o aluno preencheu manualmente (Trabalho, Sono etc.) e não marcou como protegido
-// também podem ser sobrescritos, conforme decisão do usuário, mas blocos protegidos
-// nunca.
-export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo) {
-  const config = obterConfiguracaoModelo(modeloEstudo)
-  if (!config.automatico) throw new Error('Modelo de estudo "manual" não gera agenda automática.')
+// Monta a lista de slots de 1h livres (não-protegidos) da semana, varrendo HORA como
+// loop externo e DIA como interno — isso espalha os slots ao longo dos 7 dias em vez
+// de esgotar um dia inteiro antes de passar pro próximo. Bug anterior: dia como loop
+// externo fazia o gerador consumir só domingo+segunda quando a meta de horas era
+// baixa, já que ele parava assim que atingia a quantidade necessária de blocos.
+function listarSlotsLivres(blocosExistentes) {
+  const protegidos = new Set(
+    (blocosExistentes ?? []).filter((b) => b.protegido).map((b) => `${b.dia_semana}-${b.hora_inicio.slice(0, 5)}`),
+  )
 
-  const { data: profile } = await supabaseAdmin.from('profiles').select('horas_semanais_disponiveis').eq('id', userId).single()
-  const horasSemanais = profile?.horas_semanais_disponiveis ?? config.faixaHoras.min
+  const slots = []
+  for (const hora of HORAS_DO_DIA) {
+    for (const dia of DIAS) {
+      if (!protegidos.has(`${dia}-${hora}`)) slots.push({ dia, hora })
+    }
+  }
+  return slots
+}
 
+async function buscarMateriasDoEdital(userId, targetExamId) {
   const { data: syllabus } = await supabaseAdmin
     .from('syllabi')
     .select('id')
@@ -42,19 +46,62 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo) 
     throw new Error('Cadastre ao menos uma matéria no edital antes de gerar a agenda automática.')
   }
 
+  return materias
+}
+
+// Pré-visualização chamada ANTES de gerar: mostra quantas horas a meta do modelo
+// pede, quantos slots livres (não-protegidos) existem na semana, e se os horários já
+// bloqueados pelo aluno deixam espaço suficiente — pra avisar o conflito antes de
+// gerar, não depois.
+export async function prevVerAgenda(userId, targetExamId, modeloEstudo, horasSemanaisDesejadas) {
+  const config = obterConfiguracaoModelo(modeloEstudo)
+  if (!config.automatico) throw new Error('Modelo de estudo "manual" não gera agenda automática.')
+
+  await buscarMateriasDoEdital(userId, targetExamId) // valida que há edital/matérias
+
+  const { data: blocosExistentes } = await supabaseAdmin.from('availability_blocks').select('*').eq('user_id', userId)
+  const slotsLivres = listarSlotsLivres(blocosExistentes)
+  const horasProtegidas = (blocosExistentes ?? []).filter((b) => b.protegido).length
+
+  const horasSemanais = horasSemanaisDesejadas ?? config.faixaHoras.min
+
+  return {
+    horasSemanais,
+    horasProtegidas,
+    slotsLivresDisponiveis: slotsLivres.length,
+    conflito: slotsLivres.length < horasSemanais,
+    horasFaltantes: Math.max(0, horasSemanais - slotsLivres.length),
+  }
+}
+
+// Gera os blocos de "Estudo" do Cronograma automaticamente, distribuindo o tempo entre
+// matérias proporcionalmente ao peso delas no edital (Pareto, mesmo princípio do fator
+// pesoEdital do Motor Vértice) e alternando matérias entre dias (interleaving — Rohrer &
+// Taylor) em vez de empilhar a mesma matéria em blocos longos.
+//
+// NUNCA sobrescreve um bloco marcado como protegido (horário intocável que o aluno
+// definiu, ex: refeição, translado). Só sobrescreve blocos vazios ou blocos que o
+// próprio gerador criou numa rodada anterior (gerado_automaticamente = true) — blocos
+// que o aluno preencheu manualmente (Trabalho, Sono etc.) e não marcou como protegido
+// também podem ser sobrescritos, conforme decisão do usuário, mas blocos protegidos
+// nunca.
+export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, horasSemanaisDesejadas) {
+  const config = obterConfiguracaoModelo(modeloEstudo)
+  if (!config.automatico) throw new Error('Modelo de estudo "manual" não gera agenda automática.')
+
+  const materias = await buscarMateriasDoEdital(userId, targetExamId)
+
+  let horasSemanais = horasSemanaisDesejadas
+  if (horasSemanais === undefined) {
+    const { data: profile } = await supabaseAdmin.from('profiles').select('horas_semanais_disponiveis').eq('id', userId).single()
+    horasSemanais = profile?.horas_semanais_disponiveis ?? config.faixaHoras.min
+  }
+
   // 1) blocos existentes: protegidos nunca são tocados; o resto (vazio ou gerado
   // automaticamente antes) vira "disponível" pra nova geração.
   const { data: blocosExistentes } = await supabaseAdmin.from('availability_blocks').select('*').eq('user_id', userId)
-
-  const protegidos = new Set((blocosExistentes ?? []).filter((b) => b.protegido).map((b) => `${b.dia_semana}-${b.hora_inicio.slice(0, 5)}`))
   const idsParaRemover = (blocosExistentes ?? []).filter((b) => !b.protegido).map((b) => b.id)
-
-  const slotsDisponiveis = []
-  for (const dia of DIAS) {
-    for (const hora of HORAS_DO_DIA) {
-      if (!protegidos.has(`${dia}-${hora}`)) slotsDisponiveis.push({ dia, hora })
-    }
-  }
+  const slotsDisponiveis = listarSlotsLivres(blocosExistentes)
 
   // 2) distribui horas proporcionalmente ao peso_edital de cada matéria (Pareto —
   // mesmo princípio do fator pesoEdital do Motor Vértice).
@@ -67,9 +114,9 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo) 
     alocados: 0,
   }))
 
-  // 3) interleaving: percorre os slots em ordem de dia, alternando a matéria a cada
-  // bloco alocado (round-robin ponderado) em vez de preencher uma matéria inteira
-  // antes de passar pra próxima — evita "segunda inteira só Direito Administrativo".
+  // 3) interleaving: percorre os slots já espalhados por dia (ver listarSlotsLivres),
+  // alternando a matéria a cada bloco alocado (round-robin ponderado) em vez de
+  // preencher uma matéria inteira antes de passar pra próxima.
   const novosBlocos = []
   let indiceMateria = 0
 
@@ -117,6 +164,7 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo) 
   return {
     blocosGerados: novosBlocos.length,
     horasSemanais,
+    horasFaltantes: Math.max(0, Math.round(horasSemanais) - slotsDisponiveis.length),
     distribuicaoPorMateria: metaBlocosPorMateria.map((m) => ({
       materiaId: m.materiaId,
       nome: materias.find((mm) => mm.id === m.materiaId)?.nome,

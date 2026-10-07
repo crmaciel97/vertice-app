@@ -5,6 +5,7 @@ import {
   obterModeloAtual,
   definirModelo,
   definirProtegido,
+  preVisualizarAgenda,
   gerarAgenda,
 } from '../controllers/modelosEstudoController.js'
 
@@ -15,6 +16,7 @@ router.get('/', listarModelos)
 router.get('/atual', obterModeloAtual)
 router.put('/atual', definirModelo)
 router.put('/protegido/:id', definirProtegido)
+router.get('/pre-visualizar', preVisualizarAgenda)
 router.post('/gerar-agenda', gerarAgenda)
 
 export default router

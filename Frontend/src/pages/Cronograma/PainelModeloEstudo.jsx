@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
+import ModalGerarAgenda from './ModalGerarAgenda.jsx'
 
 const ORDEM_MODELOS = ['manual', 'iniciante', 'intermediario', 'avancado']
 
@@ -12,16 +13,15 @@ function faixaLabel(faixaHoras) {
 // Modelos de Estudo (pedido do usuário): o aluno escolhe entre Manual (comportamento
 // atual, sem automação) e 3 perfis de ritmo calibrados pela ciência da aprendizagem
 // (ver services/modelosEstudo.js no Backend para as fontes). Escolher um modelo
-// não-manual libera o botão de gerar a agenda automaticamente — a geração em si é um
-// passo separado e explícito, nunca silenciosa.
-export default function PainelModeloEstudo({ targetExamId, blocosProtegidos, aoAgendaGerada }) {
+// não-manual libera o botão de gerar a agenda automaticamente — mas antes de gerar,
+// um modal pede a quantidade de horas e os horários bloqueados (ModalGerarAgenda.jsx),
+// nunca gera silenciosamente.
+export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
   const [modelos, setModelos] = useState(null)
   const [modeloAtual, setModeloAtual] = useState(null)
   const [expandido, setExpandido] = useState(false)
   const [salvando, setSalvando] = useState(false)
-  const [gerando, setGerando] = useState(false)
-  const [resultado, setResultado] = useState(null)
-  const [erro, setErro] = useState(null)
+  const [modalAberto, setModalAberto] = useState(false)
 
   useEffect(() => {
     Promise.all([modelosEstudoApi.listar(), modelosEstudoApi.obterAtual()]).then(([lista, atual]) => {
@@ -32,27 +32,11 @@ export default function PainelModeloEstudo({ targetExamId, blocosProtegidos, aoA
 
   async function escolherModelo(chave) {
     setSalvando(true)
-    setErro(null)
     try {
       const atual = await modelosEstudoApi.definir(chave)
       setModeloAtual(atual.modeloEstudo)
-      setResultado(null)
     } finally {
       setSalvando(false)
-    }
-  }
-
-  async function gerarAgenda() {
-    setGerando(true)
-    setErro(null)
-    try {
-      const r = await modelosEstudoApi.gerarAgenda(targetExamId)
-      setResultado(r)
-      aoAgendaGerada()
-    } catch (err) {
-      setErro(err.message)
-    } finally {
-      setGerando(false)
     }
   }
 
@@ -121,35 +105,25 @@ export default function PainelModeloEstudo({ targetExamId, blocosProtegidos, aoA
 
               <div className="mt-4 border-t border-slate pt-3">
                 <p className="text-xs text-muted">
-                  Gerar a agenda distribui blocos de <span className="text-offwhite">Estudo</span> no seu Cronograma,
-                  proporcionalmente ao peso de cada matéria no edital, alternando matérias entre os dias. Horários marcados como{' '}
-                  <span className="text-offwhite">protegidos</span> nunca são tocados
-                  {blocosProtegidos > 0 ? ` (você tem ${blocosProtegidos} protegido(s) agora).` : ' — marque refeição/translado como protegido antes de gerar, se for o caso.'}
+                  Antes de gerar, você confirma quantas horas/semana vai estudar e marca os horários que nunca podem virar
+                  estudo (refeição, translado...).
                 </p>
-                <button onClick={gerarAgenda} disabled={gerando} className="btn-primary mt-3 w-full disabled:opacity-60">
-                  {gerando ? 'Gerando agenda...' : 'Gerar agenda automática'}
+                <button onClick={() => setModalAberto(true)} className="btn-primary mt-3 w-full">
+                  Gerar agenda automática
                 </button>
               </div>
             </div>
           )}
-
-          {erro && <p className="text-xs text-danger">{erro}</p>}
-
-          {resultado && (
-            <div className="rounded-lg border border-performance-green/30 bg-performance-green/5 p-3 text-sm">
-              <p className="text-performance-green">
-                {resultado.blocosGerados} blocos de estudo gerados ({resultado.horasSemanais}h/semana).
-              </p>
-              <ul className="mt-2 space-y-0.5 text-xs text-muted">
-                {resultado.distribuicaoPorMateria.map((m) => (
-                  <li key={m.materiaId}>
-                    {m.nome}: {m.horasAlocadas}h
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
+      )}
+
+      {modalAberto && (
+        <ModalGerarAgenda
+          targetExamId={targetExamId}
+          config={config}
+          aoFechar={() => setModalAberto(false)}
+          aoConcluir={aoAgendaGerada}
+        />
       )}
     </div>
   )

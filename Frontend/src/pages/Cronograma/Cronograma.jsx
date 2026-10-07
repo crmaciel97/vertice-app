@@ -154,11 +154,7 @@ export default function Cronograma() {
       </p>
 
       <div className="mt-6">
-        <PainelModeloEstudo
-          targetExamId={concursoSelecionadoId}
-          blocosProtegidos={blocos.filter((b) => b.protegido).length}
-          aoAgendaGerada={recarregarBlocos}
-        />
+        <PainelModeloEstudo targetExamId={concursoSelecionadoId} aoAgendaGerada={recarregarBlocos} />
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
