@@ -1,0 +1,136 @@
+import { supabaseAdmin } from '../config/supabaseClient.js'
+import { chamarIaTexto, IaNaoConfiguradaError } from '../services/ia.js'
+import { debitarCreditos, LimiteIaAtingidoError } from '../services/creditosIa.js'
+import { extrairTextoPdf } from '../services/extrairTextoPdf.js'
+
+const CUSTO_CREDITOS_CHAT = 2
+
+const INSTRUCOES_POR_MODO = {
+  dica: 'Dê uma DICA para o usuário resolver sozinho — não entregue a resposta. Aponte o caminho ou o conceito-chave envolvido.',
+  explicar: 'Explique o conceito por trás da questão, de forma clara e didática, sem necessariamente resolver a questão.',
+  resolver_comigo: 'Guie o usuário passo a passo para ele mesmo chegar na resposta — faça perguntas, não entregue a resposta pronta de imediato.',
+  mostrar_solucao: 'Mostre a resolução completa e a resposta correta, com justificativa.',
+  ensinar_do_zero: 'Explique o assunto do zero, como se o usuário nunca tivesse visto isso antes, antes de tocar na questão específica.',
+}
+
+function montarPrompt({ modo, pergunta, textoAnexo }) {
+  const instrucao = INSTRUCOES_POR_MODO[modo]
+  const contexto = textoAnexo ? `\n\nMATERIAL ANEXADO PELO USUÁRIO:\n"""${textoAnexo.slice(0, 20000)}"""` : ''
+
+  return `Você é o Vértice IA, tutor de questões para concursos públicos. Modo: ${modo}.
+${instrucao}
+
+Para questões de Direito, cite o dispositivo legal quando aplicável e NUNCA invente jurisprudência.
+
+PERGUNTA DO USUÁRIO:
+"""${pergunta}"""${contexto}`
+}
+
+// POST /vertice-ia/chat — os 5 modos da seção 8.9 (dica, explicar, resolver comigo,
+// mostrar solução, ensinar do zero). Aceita texto e, opcionalmente, um PDF anexado
+// (extrai o texto e manda como contexto).
+export async function chat(req, res) {
+  const { modo, pergunta } = req.body
+
+  if (!modo || !INSTRUCOES_POR_MODO[modo]) {
+    return res.status(400).json({ erro: `modo deve ser um de: ${Object.keys(INSTRUCOES_POR_MODO).join(', ')}` })
+  }
+  if (!pergunta && !req.file) {
+    return res.status(400).json({ erro: 'pergunta ou arquivo anexado é obrigatório.' })
+  }
+
+  try {
+    let textoAnexo = null
+    if (req.file) {
+      textoAnexo = await extrairTextoPdf(req.file.buffer)
+    }
+
+    await debitarCreditos(req.usuario.id, CUSTO_CREDITOS_CHAT)
+
+    const { texto } = await chamarIaTexto({ prompt: montarPrompt({ modo, pergunta: pergunta ?? '(ver anexo)', textoAnexo }) })
+
+    const { data: interacao } = await supabaseAdmin
+      .from('ai_interactions')
+      .insert({ user_id: req.usuario.id, modo, pergunta: pergunta ?? '(anexo)', resposta: texto })
+      .select()
+      .single()
+
+    res.json({ resposta: texto, interacaoId: interacao?.id })
+  } catch (erro) {
+    if (erro instanceof LimiteIaAtingidoError) {
+      return res.status(402).json({ erro: erro.message, limiteAtingido: true })
+    }
+    if (erro instanceof IaNaoConfiguradaError) {
+      return res.status(503).json({ erro: 'IA não configurada no servidor. Contate o suporte.' })
+    }
+    console.error('[verticeIa.chat]', erro)
+    res.status(500).json({ erro: 'Falha ao consultar o Vértice IA.' })
+  }
+}
+
+// POST /vertice-ia/incidencia — modo extra: estima quais assuntos mais caem no
+// concurso-alvo, com base em conhecimento do modelo E (se o usuário subiu PDFs de
+// provas anteriores) nesses PDFs como fonte primária (RAG simples via texto extraído).
+export async function incidenciaProvas(req, res) {
+  const { targetExamId, disciplina } = req.body
+  if (!targetExamId || !disciplina) return res.status(400).json({ erro: 'targetExamId e disciplina são obrigatórios.' })
+
+  const { data: concurso } = await supabaseAdmin
+    .from('target_exams')
+    .select('orgao, cargo, banca')
+    .eq('id', targetExamId)
+    .eq('user_id', req.usuario.id)
+    .maybeSingle()
+
+  if (!concurso) return res.status(404).json({ erro: 'Concurso não encontrado.' })
+
+  try {
+    let textoProvasAnteriores = null
+    if (req.file) {
+      textoProvasAnteriores = await extrairTextoPdf(req.file.buffer)
+    }
+
+    await debitarCreditos(req.usuario.id, CUSTO_CREDITOS_CHAT)
+
+    const promptBase = `Com base no seu conhecimento sobre o concurso ${concurso.orgao ?? '(não informado)'}/${concurso.cargo ?? '(não informado)'}, banca ${concurso.banca ?? '(não informada)'}, e em provas
+anteriores conhecidas, estime quais assuntos de ${disciplina} têm maior incidência histórica.
+Responda em lista, do mais para o menos recorrente, e seja explícito sobre o nível de
+confiança de cada estimativa.`
+
+    const prompt = textoProvasAnteriores
+      ? `${promptBase}\n\nUse PRIORITARIAMENTE o texto de provas anteriores reais abaixo como fonte, antes de recorrer ao seu conhecimento geral:\n"""${textoProvasAnteriores.slice(0, 30000)}"""`
+      : promptBase
+
+    const { texto } = await chamarIaTexto({ prompt })
+
+    await supabaseAdmin.from('ai_interactions').insert({
+      user_id: req.usuario.id,
+      modo: 'incidencia_provas',
+      pergunta: `Incidência em ${disciplina} — ${concurso.orgao ?? ''}`,
+      resposta: texto,
+    })
+
+    res.json({ resposta: texto, baseadoEmProvasReais: !!textoProvasAnteriores })
+  } catch (erro) {
+    if (erro instanceof LimiteIaAtingidoError) {
+      return res.status(402).json({ erro: erro.message, limiteAtingido: true })
+    }
+    if (erro instanceof IaNaoConfiguradaError) {
+      return res.status(503).json({ erro: 'IA não configurada no servidor. Contate o suporte.' })
+    }
+    console.error('[verticeIa.incidenciaProvas]', erro)
+    res.status(500).json({ erro: 'Falha ao estimar incidência.' })
+  }
+}
+
+export async function listarHistorico(req, res) {
+  const { data, error } = await supabaseAdmin
+    .from('ai_interactions')
+    .select('*')
+    .eq('user_id', req.usuario.id)
+    .order('criado_em', { ascending: false })
+    .limit(50)
+
+  if (error) return res.status(500).json({ erro: error.message })
+  res.json(data)
+}

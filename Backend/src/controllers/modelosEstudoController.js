@@ -1,0 +1,68 @@
+import { supabaseAdmin } from '../config/supabaseClient.js'
+import { MODELOS_ESTUDO, obterConfiguracaoModelo } from '../services/modelosEstudo.js'
+import { gerarAgendaAutomatica } from '../services/geradorAgenda.js'
+
+// Lista os 4 modelos disponíveis com seus parâmetros — alimenta a tela de escolha.
+export async function listarModelos(req, res) {
+  res.json(MODELOS_ESTUDO)
+}
+
+export async function obterModeloAtual(req, res) {
+  const { data, error } = await supabaseAdmin.from('profiles').select('modelo_estudo').eq('id', req.usuario.id).single()
+  if (error) return res.status(500).json({ erro: error.message })
+  res.json({ modeloEstudo: data.modelo_estudo, configuracao: obterConfiguracaoModelo(data.modelo_estudo) })
+}
+
+// Troca o modelo de estudo do usuário. Não gera agenda automaticamente aqui — a
+// geração é um passo explícito separado (POST /modelos-estudo/gerar-agenda), depois
+// que o aluno confirma quais horários são protegidos.
+export async function definirModelo(req, res) {
+  const { modeloEstudo } = req.body
+  if (!Object.keys(MODELOS_ESTUDO).includes(modeloEstudo)) {
+    return res.status(400).json({ erro: `modeloEstudo deve ser um de: ${Object.keys(MODELOS_ESTUDO).join(', ')}.` })
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .update({ modelo_estudo: modeloEstudo, atualizado_em: new Date().toISOString() })
+    .eq('id', req.usuario.id)
+    .select('modelo_estudo')
+    .single()
+
+  if (error) return res.status(500).json({ erro: error.message })
+  res.json({ modeloEstudo: data.modelo_estudo, configuracao: obterConfiguracaoModelo(data.modelo_estudo) })
+}
+
+// Marca/desmarca um bloco existente do Cronograma como "protegido" (intocável pelo
+// gerador automático) — chamado antes de gerar a agenda, pro aluno escolher quais
+// horários de refeição/translado/etc. nunca podem virar "Estudo".
+export async function definirProtegido(req, res) {
+  const { protegido } = req.body
+  const { data, error } = await supabaseAdmin
+    .from('availability_blocks')
+    .update({ protegido: !!protegido })
+    .eq('id', req.params.id)
+    .eq('user_id', req.usuario.id)
+    .select()
+    .single()
+
+  if (error) return res.status(500).json({ erro: error.message })
+  res.json(data)
+}
+
+// POST /modelos-estudo/gerar-agenda — distribui blocos de "Estudo" no Cronograma
+// proporcionalmente ao peso de cada matéria no edital, respeitando os blocos
+// protegidos. Só funciona para modelos != manual.
+export async function gerarAgenda(req, res) {
+  const { targetExamId } = req.body
+  if (!targetExamId) return res.status(400).json({ erro: 'targetExamId é obrigatório.' })
+
+  const { data: profile } = await supabaseAdmin.from('profiles').select('modelo_estudo').eq('id', req.usuario.id).single()
+
+  try {
+    const resultado = await gerarAgendaAutomatica(req.usuario.id, targetExamId, profile?.modelo_estudo)
+    res.json(resultado)
+  } catch (erro) {
+    res.status(422).json({ erro: erro.message })
+  }
+}

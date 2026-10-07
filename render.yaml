@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: vertice-backend
+    runtime: node
+    rootDir: Backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      # FRONTEND_URL precisa da URL completa (https://...) do site estático, que só
+      # existe depois do primeiro deploy — preencha manualmente no painel do Render
+      # assim que o serviço vertice-frontend estiver no ar (ver passo a passo).
+      - key: FRONTEND_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+
+  - type: web
+    name: vertice-frontend
+    runtime: static
+    rootDir: Frontend
+    plan: free
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      # VITE_API_URL precisa da URL completa (https://...) do backend, que só existe
+      # depois do primeiro deploy — preencha manualmente no painel do Render assim que
+      # o serviço vertice-backend estiver no ar (ver passo a passo). Variáveis VITE_*
+      # são embutidas no build, então mudar isso exige um novo deploy do Frontend.
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

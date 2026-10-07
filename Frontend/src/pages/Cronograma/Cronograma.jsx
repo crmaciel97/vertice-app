@@ -1,0 +1,368 @@
+import { useEffect, useState } from 'react'
+import { cronogramaApi } from '../../services/cronogramaApi.js'
+import { customCategoriesApi } from '../../services/customCategoriesApi.js'
+import { syllabusApi } from '../../services/syllabusApi.js'
+import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
+import { useConcursos } from '../../hooks/useConcursos.js'
+import { Simbolo } from '../../components/Logo.jsx'
+import PainelModeloEstudo from './PainelModeloEstudo.jsx'
+
+const DIAS = [
+  { valor: 1, label: 'Segunda' },
+  { valor: 2, label: 'Terça' },
+  { valor: 3, label: 'Quarta' },
+  { valor: 4, label: 'Quinta' },
+  { valor: 5, label: 'Sexta' },
+  { valor: 6, label: 'Sábado' },
+  { valor: 0, label: 'Domingo' },
+]
+
+const CATEGORIAS_PADRAO = {
+  estudo: { label: 'Estudo', cor: 'bg-performance-green/20 text-performance-green' },
+  trabalho: { label: 'Trabalho', cor: 'bg-electric-cyan/20 text-electric-cyan' },
+  sono: { label: 'Sono', cor: 'bg-slate-2 text-muted' },
+  refeicao: { label: 'Refeição', cor: 'bg-amber/20 text-amber' },
+  treino: { label: 'Treino', cor: 'bg-danger/20 text-danger' },
+  familia: { label: 'Família', cor: 'bg-graphite text-offwhite' },
+  religiao: { label: 'Religião', cor: 'bg-graphite text-offwhite' },
+  livre: { label: 'Livre', cor: 'bg-transparent text-muted' },
+}
+
+const HORAS_DO_DIA = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`)
+
+const TIPOS_ATIVIDADE = [
+  { valor: 'teoria', label: 'Teoria' },
+  { valor: 'questoes', label: 'Questões' },
+  { valor: 'revisao', label: 'Revisão' },
+  { valor: 'simulado', label: 'Simulado' },
+]
+
+// Agenda semanal manual, igual à aba CRONOGRAMA da planilha de referência: uma grade de
+// dia × hora onde cada célula recebe uma categoria — as 8 padrão ou uma criada pelo
+// próprio usuário (custom_categories). Sem geração automática de horário.
+export default function Cronograma() {
+  const { concursoSelecionadoId } = useConcursos()
+  const [blocos, setBlocos] = useState([])
+  const [categoriasCustom, setCategoriasCustom] = useState([])
+  const [materias, setMaterias] = useState([])
+  const [carregando, setCarregando] = useState(true)
+  const [celulaAberta, setCelulaAberta] = useState(null) // `${dia}-${hora}`
+  const [detalheEstudo, setDetalheEstudo] = useState(null) // { dia, hora } — abre o sub-form de matéria/assunto
+  const [criandoCategoria, setCriandoCategoria] = useState(false)
+  const [novaCategoriaNome, setNovaCategoriaNome] = useState('')
+
+  useEffect(() => {
+    Promise.all([cronogramaApi.listar(), customCategoriesApi.listar()]).then(([listaBlocos, listaCategorias]) => {
+      setBlocos(listaBlocos)
+      setCategoriasCustom(listaCategorias)
+      setCarregando(false)
+    })
+  }, [])
+
+  function recarregarBlocos() {
+    cronogramaApi.listar().then(setBlocos)
+  }
+
+  async function alternarProtegido(bloco) {
+    const atualizado = await modelosEstudoApi.definirProtegido(bloco.id, !bloco.protegido)
+    setBlocos((prev) => prev.map((b) => (b.id === bloco.id ? { ...b, ...atualizado } : b)))
+    setCelulaAberta(null)
+  }
+
+  useEffect(() => {
+    if (!concursoSelecionadoId) return
+    syllabusApi.obterEdital(concursoSelecionadoId).then(({ materias }) => setMaterias(materias ?? []))
+  }, [concursoSelecionadoId])
+
+  const categorias = {
+    ...CATEGORIAS_PADRAO,
+    ...Object.fromEntries(categoriasCustom.map((c) => [c.chave, { label: c.label, cor: 'text-offwhite', corHex: c.cor_hex }])),
+  }
+
+  function infoCategoria(chave) {
+    return categorias[chave] ?? { label: chave, cor: 'bg-slate-2 text-muted' }
+  }
+
+  function encontrarBloco(dia, hora) {
+    return blocos.find((b) => b.dia_semana === dia && b.hora_inicio.slice(0, 5) === hora)
+  }
+
+  function labelBloco(bloco) {
+    if (!bloco) return null
+    if (bloco.categoria === 'estudo' && (bloco.syllabus_items || bloco.syllabus_subjects || bloco.tipo_atividade)) {
+      const materia = bloco.syllabus_items?.syllabus_subjects?.nome ?? bloco.syllabus_subjects?.nome
+      const tipo = TIPOS_ATIVIDADE.find((t) => t.valor === bloco.tipo_atividade)?.label
+      return [materia, tipo].filter(Boolean).join(' · ') || infoCategoria(bloco.categoria).label
+    }
+    return infoCategoria(bloco.categoria).label
+  }
+
+  async function salvarBloco(dia, hora, categoria, detalhe = {}) {
+    const existente = encontrarBloco(dia, hora)
+    if (existente) {
+      await cronogramaApi.remover(existente.id)
+      setBlocos((prev) => prev.filter((b) => b.id !== existente.id))
+    }
+    if (categoria) {
+      const [h, m] = hora.split(':').map(Number)
+      const fim = `${String((h + 1) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+      const novo = await cronogramaApi.criar(dia, hora, fim, categoria, detalhe)
+      setBlocos((prev) => [...prev, novo])
+    }
+    setCelulaAberta(null)
+    setDetalheEstudo(null)
+  }
+
+  function definirCategoria(dia, hora, categoria) {
+    if (categoria === 'estudo') {
+      setDetalheEstudo({ dia, hora })
+      return
+    }
+    salvarBloco(dia, hora, categoria)
+  }
+
+  async function criarCategoria(e) {
+    e.preventDefault()
+    if (!novaCategoriaNome.trim()) return
+    const cor = `hsl(${Math.floor(Math.random() * 360)}, 70%, 60%)`
+    const nova = await customCategoriesApi.criar(novaCategoriaNome.trim(), cor)
+    setCategoriasCustom((prev) => [...prev, nova])
+    setNovaCategoriaNome('')
+    setCriandoCategoria(false)
+  }
+
+  async function removerCategoriaCustom(id) {
+    await customCategoriesApi.remover(id)
+    setCategoriasCustom((prev) => prev.filter((c) => c.id !== id))
+  }
+
+  if (carregando) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Simbolo size={32} className="animate-pulse" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl">
+      <p className="eyebrow">PLANO DE ESTUDOS · CRONOGRAMA</p>
+      <h1 className="mt-2 font-display text-3xl font-bold">Sua agenda semanal</h1>
+      <p className="mt-2 max-w-2xl text-sm text-muted">
+        Clique numa célula para marcar o que acontece naquele horário. Isso vira o "tempo protegido" da sua semana —
+        preenchimento 100% manual, sem sugestão automática.
+      </p>
+
+      <div className="mt-6">
+        <PainelModeloEstudo
+          targetExamId={concursoSelecionadoId}
+          blocosProtegidos={blocos.filter((b) => b.protegido).length}
+          aoAgendaGerada={recarregarBlocos}
+        />
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        {Object.entries(CATEGORIAS_PADRAO).map(([chave, { label, cor }]) => (
+          <span key={chave} className={`rounded-full px-2.5 py-1 font-mono text-[10px] ${cor}`}>
+            {label}
+          </span>
+        ))}
+        {categoriasCustom.map((c) => (
+          <span
+            key={c.id}
+            className="group flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] text-offwhite"
+            style={{ backgroundColor: `${c.cor_hex}33` }}
+          >
+            {c.label}
+            <button onClick={() => removerCategoriaCustom(c.id)} className="hidden text-danger group-hover:inline">
+              ×
+            </button>
+          </span>
+        ))}
+
+        {criandoCategoria ? (
+          <form onSubmit={criarCategoria} className="flex items-center gap-1.5">
+            <input
+              autoFocus
+              value={novaCategoriaNome}
+              onChange={(e) => setNovaCategoriaNome(e.target.value)}
+              onBlur={() => !novaCategoriaNome && setCriandoCategoria(false)}
+              placeholder="Nome da categoria"
+              className="rounded-full border border-slate-2 bg-obsidian px-3 py-1 font-mono text-[10px] text-offwhite placeholder:text-muted focus:outline-none"
+            />
+          </form>
+        ) : (
+          <button
+            onClick={() => setCriandoCategoria(true)}
+            className="rounded-full border border-dashed border-slate-2 px-2.5 py-1 font-mono text-[10px] text-muted hover:text-offwhite"
+          >
+            + nova categoria
+          </button>
+        )}
+      </div>
+
+      <div className="mt-6 overflow-x-auto rounded-xl border border-slate">
+        <table className="w-full border-collapse text-xs">
+          <thead>
+            <tr>
+              <th className="sticky left-0 z-10 border-b border-r border-slate bg-graphite p-2 text-left font-mono text-muted">
+                HORA
+              </th>
+              {DIAS.map((d) => (
+                <th key={d.valor} className="border-b border-slate bg-graphite p-2 font-display font-medium">
+                  {d.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {HORAS_DO_DIA.map((hora) => (
+              <tr key={hora}>
+                <td className="sticky left-0 z-10 border-b border-r border-slate bg-graphite p-2 font-mono text-muted">
+                  {hora}
+                </td>
+                {DIAS.map((d) => {
+                  const bloco = encontrarBloco(d.valor, hora)
+                  const chaveCel = `${d.valor}-${hora}`
+                  const categoriaInfo = bloco ? infoCategoria(bloco.categoria) : null
+                  const estaDetalhando = detalheEstudo?.dia === d.valor && detalheEstudo?.hora === hora
+                  const label = bloco ? labelBloco(bloco) : ''
+                  return (
+                    <td key={chaveCel} className="relative border-b border-slate p-0.5">
+                      <button
+                        onClick={() => setCelulaAberta(celulaAberta === chaveCel ? null : chaveCel)}
+                        title={bloco?.protegido ? `${label} (protegido)` : label || undefined}
+                        className={`flex h-9 w-24 items-center justify-center rounded px-1.5 text-center text-[10px] font-medium leading-tight transition ${categoriaInfo?.cor ?? 'hover:bg-slate/40'} ${bloco?.protegido ? 'ring-1 ring-amber' : ''}`}
+                        style={categoriaInfo?.corHex ? { backgroundColor: `${categoriaInfo.corHex}33` } : undefined}
+                      >
+                        <span className="line-clamp-2 break-words">{label}</span>
+                      </button>
+
+                      {celulaAberta === chaveCel && (
+                        <div className="absolute left-0 top-full z-20 mt-1 max-h-64 w-40 overflow-y-auto rounded-lg border border-slate-2 bg-graphite p-1 shadow-xl">
+                          {Object.entries(categorias).map(([chave, { label }]) => (
+                            <button
+                              key={chave}
+                              onClick={() => definirCategoria(d.valor, hora, chave)}
+                              className="block w-full rounded px-2 py-1.5 text-left text-xs text-offwhite hover:bg-slate"
+                            >
+                              {label}
+                            </button>
+                          ))}
+                          <button
+                            onClick={() => definirCategoria(d.valor, hora, null)}
+                            className="block w-full rounded px-2 py-1.5 text-left text-xs text-danger hover:bg-slate"
+                          >
+                            Limpar
+                          </button>
+                          {bloco && (
+                            <button
+                              onClick={() => alternarProtegido(bloco)}
+                              className="block w-full rounded px-2 py-1.5 text-left text-xs text-amber hover:bg-slate"
+                            >
+                              {bloco.protegido ? 'Remover proteção' : 'Marcar como protegido'}
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {estaDetalhando && (
+                        <DetalheEstudoForm
+                          materias={materias}
+                          aoSalvar={(detalhe) => salvarBloco(d.valor, hora, 'estudo', detalhe)}
+                          aoCancelar={() => setDetalheEstudo(null)}
+                        />
+                      )}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+// Sub-form que abre quando a célula recebe a categoria "Estudo": em vez de só marcar o
+// bloco como genérico, o aluno escolhe matéria → assunto/subassunto do Edital do concurso
+// selecionado e o tipo de atividade (Teoria/Questões/Revisão/Simulado). Tudo opcional —
+// "Salvar sem detalhar" mantém o comportamento antigo pra quem não quiser especificar.
+function DetalheEstudoForm({ materias, aoSalvar, aoCancelar }) {
+  const [materiaId, setMateriaId] = useState('')
+  const [itemId, setItemId] = useState('')
+  const [tipoAtividade, setTipoAtividade] = useState('')
+
+  const materiaSelecionada = materias.find((m) => m.id === materiaId)
+  const itens = materiaSelecionada?.syllabus_items ?? []
+
+  function salvar() {
+    aoSalvar({ syllabusItemId: itemId || undefined, tipoAtividade: tipoAtividade || undefined })
+  }
+
+  return (
+    <div className="absolute left-0 top-full z-30 mt-1 w-64 rounded-lg border border-slate-2 bg-graphite p-3 shadow-xl">
+      <p className="font-mono text-[10px] text-muted">O QUE VAI ESTUDAR?</p>
+
+      {materias.length === 0 ? (
+        <p className="mt-2 text-xs text-muted">Nenhuma matéria cadastrada no Edital deste concurso ainda.</p>
+      ) : (
+        <>
+          <select
+            value={materiaId}
+            onChange={(e) => {
+              setMateriaId(e.target.value)
+              setItemId('')
+            }}
+            className="mt-2 w-full rounded-lg border border-slate-2 bg-obsidian px-2 py-1.5 text-xs text-offwhite"
+          >
+            <option value="">Matéria (opcional)</option>
+            {materias.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nome}
+              </option>
+            ))}
+          </select>
+
+          {materiaId && itens.length > 0 && (
+            <select
+              value={itemId}
+              onChange={(e) => setItemId(e.target.value)}
+              className="mt-2 w-full rounded-lg border border-slate-2 bg-obsidian px-2 py-1.5 text-xs text-offwhite"
+            >
+              <option value="">Assunto (opcional)</option>
+              {itens.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.subassunto ? `${i.assunto} — ${i.subassunto}` : i.assunto}
+                </option>
+              ))}
+            </select>
+          )}
+        </>
+      )}
+
+      <select
+        value={tipoAtividade}
+        onChange={(e) => setTipoAtividade(e.target.value)}
+        className="mt-2 w-full rounded-lg border border-slate-2 bg-obsidian px-2 py-1.5 text-xs text-offwhite"
+      >
+        <option value="">Atividade (opcional)</option>
+        {TIPOS_ATIVIDADE.map((t) => (
+          <option key={t.valor} value={t.valor}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <button onClick={aoCancelar} className="text-xs text-muted hover:text-offwhite">
+          Cancelar
+        </button>
+        <button onClick={salvar} className="btn-primary px-3 py-1.5 text-xs">
+          Salvar
+        </button>
+      </div>
+    </div>
+  )
+}

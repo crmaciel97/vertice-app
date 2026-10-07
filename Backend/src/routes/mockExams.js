@@ -1,0 +1,15 @@
+import { Router } from 'express'
+import { verificarSessao } from '../middlewares/verificarSessao.js'
+import { listarSimulados, criarSimulado, removerSimulado } from '../controllers/mockExamsController.js'
+import { gerarSimulado, responderSimulado } from '../controllers/simuladosIaController.js'
+
+const router = Router()
+
+router.use(verificarSessao)
+router.get('/', listarSimulados)
+router.post('/', criarSimulado)
+router.delete('/:id', removerSimulado)
+router.post('/gerar', gerarSimulado)
+router.post('/:id/responder', responderSimulado)
+
+export default router

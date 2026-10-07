@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    /* Fundo com os dois glows sutis (verde e ciano) descritos no Brand Book. */
+    background:
+      radial-gradient(ellipse 900px 500px at 10% -5%, rgba(182, 245, 0, 0.06), transparent),
+      radial-gradient(ellipse 800px 500px at 90% 10%, rgba(68, 215, 255, 0.06), transparent),
+      #0b0f14;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-performance-green px-5 py-3 font-display font-semibold text-obsidian transition hover:brightness-110 active:brightness-95;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-2 bg-graphite px-5 py-3 font-display font-semibold text-offwhite transition hover:border-slate-2 hover:bg-slate;
+  }
+
+  .card {
+    @apply rounded-2xl border border-slate bg-graphite p-6 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.6)];
+  }
+
+  .eyebrow {
+    @apply font-mono text-xs tracking-wide text-performance-green;
+  }
+}

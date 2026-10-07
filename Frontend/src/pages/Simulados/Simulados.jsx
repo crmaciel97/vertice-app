@@ -1,0 +1,141 @@
+import { useEffect, useState } from 'react'
+import { mockExamsApi } from '../../services/mockExamsApi.js'
+import { useConcursos } from '../../hooks/useConcursos.js'
+import { Simbolo } from '../../components/Logo.jsx'
+import EstadoVazio from '../../components/EstadoVazio.jsx'
+import SeletorConcurso from '../../components/SeletorConcurso.jsx'
+import NovoSimuladoForm from './NovoSimuladoForm.jsx'
+import GraficoEvolucao from './GraficoEvolucao.jsx'
+import SimuladoGerarForm from '../SimuladosNovo/SimuladoGerarForm.jsx'
+import ExecutarSimulado from '../SimuladosNovo/ExecutarSimulado.jsx'
+import ResultadoSimulado from '../SimuladosNovo/ResultadoSimulado.jsx'
+
+export default function Simulados() {
+  const { concursos, concursoSelecionadoId, setConcursoSelecionadoId, carregando: carregandoConcursos } = useConcursos()
+  const [simulados, setSimulados] = useState([])
+  const [carregando, setCarregando] = useState(true)
+  const [simuladoEmExecucao, setSimuladoEmExecucao] = useState(null) // { simulado, questoes }
+  const [resultadoFinal, setResultadoFinal] = useState(null)
+
+  useEffect(() => {
+    if (!concursoSelecionadoId) {
+      setCarregando(false)
+      return
+    }
+    setCarregando(true)
+    mockExamsApi.listar(concursoSelecionadoId).then((lista) => {
+      setSimulados(lista)
+      setCarregando(false)
+    })
+  }, [concursoSelecionadoId])
+
+  function aoCriar(novo) {
+    setSimulados((prev) => [...prev, novo])
+  }
+
+  async function remover(id) {
+    await mockExamsApi.remover(id)
+    setSimulados((prev) => prev.filter((s) => s.id !== id))
+  }
+
+  function aoFinalizarExecucao(resultado) {
+    setSimuladoEmExecucao(null)
+    setResultadoFinal(resultado)
+    mockExamsApi.listar(concursoSelecionadoId).then(setSimulados)
+  }
+
+  if (carregandoConcursos || carregando) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Simbolo size={32} className="animate-pulse" />
+      </div>
+    )
+  }
+
+  if (concursos.length === 0) {
+    return <EstadoVazio titulo="Nenhum concurso cadastrado" descricao="Cadastre um concurso-alvo para registrar simulados." />
+  }
+
+  if (resultadoFinal) {
+    return <ResultadoSimulado resultado={resultadoFinal} aoFechar={() => setResultadoFinal(null)} />
+  }
+
+  if (simuladoEmExecucao) {
+    return (
+      <ExecutarSimulado
+        simulado={simuladoEmExecucao.simulado}
+        questoes={simuladoEmExecucao.questoes}
+        concursoId={concursoSelecionadoId}
+        aoFinalizar={aoFinalizarExecucao}
+      />
+    )
+  }
+
+  const media =
+    simulados.length > 0
+      ? Math.round(simulados.reduce((s, sim) => s + (sim.mock_results?.[0]?.nota ?? 0), 0) / simulados.length)
+      : 0
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="eyebrow">SIMULADOS</p>
+          <h1 className="mt-2 font-display text-3xl font-bold">Simulados</h1>
+        </div>
+        <div className="flex items-center gap-3">
+          <SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />
+          {simulados.length > 0 && <NovoSimuladoForm concursoId={concursoSelecionadoId} aoCriar={aoCriar} />}
+        </div>
+      </div>
+
+      <div className="mt-6">
+        <SimuladoGerarForm concursoId={concursoSelecionadoId} aoGerar={setSimuladoEmExecucao} />
+      </div>
+
+      {simulados.length === 0 ? (
+        <div className="mt-6">
+          <EstadoVazio
+            titulo="Nenhum simulado registrado ainda"
+            descricao="Gere um simulado com IA acima, ou registre manualmente um simulado que você fez fora do sistema."
+            acao={<NovoSimuladoForm concursoId={concursoSelecionadoId} aoCriar={aoCriar} />}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="card border-slate-2">
+              <p className="eyebrow">MÉDIA GERAL</p>
+              <p className="mt-1 font-mono text-3xl font-bold text-performance-green">{media}%</p>
+              <p className="mt-1 text-xs text-muted">{simulados.length} simulados registrados</p>
+            </div>
+            <GraficoEvolucao simulados={simulados} />
+          </div>
+
+          <div className="mt-6 space-y-2">
+            {simulados
+              .slice()
+              .reverse()
+              .map((s) => (
+                <div key={s.id} className="flex items-center justify-between rounded-lg border border-slate-2 px-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium">{s.nome}</p>
+                    <p className="text-xs text-muted">{new Date(`${s.data_realizado}T00:00:00`).toLocaleDateString('pt-BR')}</p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className="font-mono text-sm text-offwhite">
+                      {s.mock_results?.[0]?.total_acertos}/{s.mock_results?.[0]?.total_questoes} ·{' '}
+                      <span className="text-performance-green">{s.mock_results?.[0]?.nota}%</span>
+                    </span>
+                    <button onClick={() => remover(s.id)} className="text-xs text-muted hover:text-danger">
+                      remover
+                    </button>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
