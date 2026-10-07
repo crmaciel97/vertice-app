@@ -25,12 +25,9 @@ services:
     name: vertice-frontend
     runtime: static
     rootDir: Frontend
-    plan: free
     buildCommand: npm install && npm run build
     staticPublishPath: dist
     envVars:
-      - key: NODE_VERSION
-        value: 20.18.0
       # VITE_API_URL precisa da URL completa (https://...) do backend, que só existe
       # depois do primeiro deploy — preencha manualmente no painel do Render assim que
       # o serviço vertice-backend estiver no ar (ver passo a passo). Variáveis VITE_*
