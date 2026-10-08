@@ -161,6 +161,8 @@ export function calcularProjecaoConclusao({
   dataProva,
   horasSemanaisPlanejadas,
   horasEstudadasUltimaSemana,
+  horasSemanaisNoCronograma, // soma real de blocos "estudo" no Cronograma (availability_blocks)
+  pontosPorHoraEstudada, // produtividade histórica: pontos de edital ganhos por hora efetivamente estudada
 }) {
   if (pontosTotais <= 0) return { editalVazio: true }
 
@@ -237,6 +239,38 @@ export function calcularProjecaoConclusao({
     resultado.horasSemanaisPlanejadas = horasSemanaisPlanejadas
     resultado.horasEstudadasUltimaSemana = Math.round(horasEstudadasUltimaSemana * 10) / 10
     resultado.ritmoAbaixoDoPlanejado = horasEstudadasUltimaSemana < horasSemanaisPlanejadas * 0.8
+  }
+
+  // Projeção "se eu seguir o cronograma que montei": diferente da projeção acima (que
+  // usa a velocidade JÁ REALIZADA), esta usa as horas que o Cronograma concreto
+  // (availability_blocks com categoria='estudo') de fato tem alocadas por semana,
+  // convertidas em pontos/semana pela produtividade histórica do próprio aluno
+  // (pontosPorHoraEstudada). Responde exatamente "dado meu plano de estudo montado,
+  // quando eu termino o edital" — em vez de só "no ritmo atual".
+  if (horasSemanaisNoCronograma !== undefined && pontosPorHoraEstudada && pontosPorHoraEstudada > 0) {
+    const velocidadeSemanalPlanejada = horasSemanaisNoCronograma * pontosPorHoraEstudada
+    if (velocidadeSemanalPlanejada > 0) {
+      const semanasRestantesPlanejado = pontosRestantes / velocidadeSemanalPlanejada
+      const diasEstimadosPlanejado = Math.round(semanasRestantesPlanejado * 7)
+      const dataEstimadaPlanejado = new Date(hoje.getTime() + diasEstimadosPlanejado * MS_POR_DIA)
+
+      resultado.projecaoPeloCronograma = {
+        horasSemanaisNoCronograma: Math.round(horasSemanaisNoCronograma * 10) / 10,
+        dataEstimada: dataEstimadaPlanejado.toISOString().slice(0, 10),
+        diasEstimados: diasEstimadosPlanejado,
+      }
+
+      if (dataProva) {
+        const diasAteProva = Math.round((new Date(`${dataProva}T00:00:00`) - hoje) / MS_POR_DIA)
+        const folgaDiasPlanejado = diasAteProva - diasEstimadosPlanejado
+        resultado.projecaoPeloCronograma.folgaDias = folgaDiasPlanejado
+        resultado.projecaoPeloCronograma.vaiDarTempo = folgaDiasPlanejado >= 0
+      }
+    } else {
+      resultado.projecaoPeloCronograma = { semHorasAlocadas: true }
+    }
+  } else if (horasSemanaisNoCronograma === 0) {
+    resultado.projecaoPeloCronograma = { semHorasAlocadas: true }
   }
 
   return resultado

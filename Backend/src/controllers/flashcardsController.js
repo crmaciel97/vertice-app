@@ -3,13 +3,22 @@ import { chamarIaJson, IaNaoConfiguradaError } from '../services/ia.js'
 import { debitarCreditos, LimiteIaAtingidoError } from '../services/creditosIa.js'
 import { calcularProximaRevisaoSM2 } from '../services/sm2.js'
 import { creditarRevisaoConcluida } from '../services/vPoints.js'
+import { extrairTextoPdf } from '../services/extrairTextoPdf.js'
 
 const CUSTO_CREDITOS_POR_FLASHCARD = 1
 
-function montarPrompt({ quantidade, nomesAssuntos, banca }) {
-  return `Gere ${quantidade} flashcards de estudo (estilo banca ${banca || 'genérica'} de concurso público) cobrindo os assuntos: ${nomesAssuntos.join(', ')}.
+// Se o usuário anexar PDFs de provas anteriores, o texto extraído entra como fonte
+// PRIORITÁRIA (mesmo padrão RAG simples usado em verticeIaController.incidenciaProvas) —
+// os flashcards passam a refletir o jeito real que a banca formula a pergunta, não só
+// o nome da banca como "estilo" solto.
+function montarPrompt({ quantidade, nomesAssuntos, banca, textoProvasAnteriores }) {
+  const baseEstilo = textoProvasAnteriores
+    ? `Use PRIORITARIAMENTE o texto de provas anteriores reais abaixo como referência de COMO essa banca formula perguntas, que nível de detalhe cobra e que pegadinhas usa — espelhe esse estilo nos flashcards gerados, antes de recorrer ao seu conhecimento geral sobre a banca ${banca || 'genérica'}:\n"""${textoProvasAnteriores.slice(0, 30000)}"""\n\n`
+    : ''
 
-Cada flashcard tem uma FRENTE (pergunta curta e direta, ou um termo/conceito a definir) e um VERSO (resposta objetiva, sem enrolação — o que cairia numa prova). Priorize fatos, definições, prazos, exceções, pegadinhas comuns da banca e o tipo de detalhe que costuma ser cobrado em questões de múltipla escolha.
+  return `${baseEstilo}Gere ${quantidade} flashcards de estudo (estilo banca ${banca || 'genérica'} de concurso público) cobrindo os assuntos: ${nomesAssuntos.join(', ')}.
+
+Cada flashcard tem uma FRENTE (pergunta curta e direta, ou um termo/conceito a definir) e um VERSO (resposta objetiva, sem enrolação — o que cairia numa prova). Priorize fatos, definições, prazos, exceções, pegadinhas comuns da banca e o tipo de detalhe que costuma ser cobrado em questões de múltipla escolha.${textoProvasAnteriores ? ' Quando possível, formule a FRENTE no mesmo estilo das questões reais anexadas (comando, pegadinha, nível de detalhe).' : ''}
 
 Responda em JSON no formato: { "flashcards": [{ "frente": "...", "verso": "...", "assunto": "..." }] }
 O campo "assunto" deve ser EXATAMENTE um dos assuntos listados acima, pra eu conseguir associar de volta.
@@ -28,7 +37,18 @@ function normalizarTexto(texto) {
 // selecionadas (reaproveita o mesmo padrão de seleção de assuntos que simuladosIaController
 // usa pra gerar questões, pra manter consistência entre as duas features).
 export async function gerarFlashcards(req, res) {
-  const { targetExamId, disciplinaIds, quantidade = 10 } = req.body
+  const { targetExamId } = req.body
+  const quantidade = Number(req.body.quantidade) || 10
+  // Com upload de PDF o corpo vem como multipart/form-data — disciplinaIds pode chegar
+  // como array, string única ou JSON serializado, dependendo de como o form foi montado.
+  let disciplinaIds = req.body.disciplinaIds
+  if (typeof disciplinaIds === 'string') {
+    try {
+      disciplinaIds = JSON.parse(disciplinaIds)
+    } catch {
+      disciplinaIds = [disciplinaIds]
+    }
+  }
   if (!targetExamId) return res.status(400).json({ erro: 'targetExamId é obrigatório.' })
 
   const { data: syllabus } = await supabaseAdmin
@@ -65,11 +85,16 @@ export async function gerarFlashcards(req, res) {
   const { data: concurso } = await supabaseAdmin.from('target_exams').select('banca').eq('id', targetExamId).maybeSingle()
 
   try {
+    let textoProvasAnteriores = null
+    if (req.file) {
+      textoProvasAnteriores = await extrairTextoPdf(req.file.buffer)
+    }
+
     await debitarCreditos(req.usuario.id, quantidade * CUSTO_CREDITOS_POR_FLASHCARD)
 
     const nomesAssuntos = [...new Set(assuntosElegiveis.map((a) => a.texto))]
     const { json } = await chamarIaJson({
-      prompt: montarPrompt({ quantidade, nomesAssuntos, banca: concurso?.banca }),
+      prompt: montarPrompt({ quantidade, nomesAssuntos, banca: concurso?.banca, textoProvasAnteriores }),
       modelo: 'gpt-4o-mini',
     })
 
@@ -94,7 +119,7 @@ export async function gerarFlashcards(req, res) {
     const { data: salvos, error } = await supabaseAdmin.from('flashcards').insert(linhas).select()
     if (error) return res.status(500).json({ erro: error.message })
 
-    res.status(201).json(salvos)
+    res.status(201).json({ flashcards: salvos, baseadoEmProvasReais: !!textoProvasAnteriores })
   } catch (erro) {
     if (erro instanceof LimiteIaAtingidoError) return res.status(402).json({ erro: erro.message, limiteAtingido: true })
     if (erro instanceof IaNaoConfiguradaError) return res.status(503).json({ erro: 'IA não configurada no servidor.' })

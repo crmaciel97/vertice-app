@@ -4,6 +4,7 @@ import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import { exportarBizusParaImpressao } from './exportarBizus.js'
+import SugerirBizusForm from './SugerirBizusForm.jsx'
 
 const TIPOS = [
   { valor: 'mnemonico', label: 'Mnemônico' },
@@ -18,12 +19,13 @@ const TIPOS = [
 // macetes salvos livremente, organizados por disciplina, com exportação filtrada pra
 // revisar impresso no dia da prova.
 export default function Bizus() {
-  const { concursoSelecionado } = useConcursos()
+  const { concursoSelecionado, concursoSelecionadoId } = useConcursos()
   const [bizus, setBizus] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [filtroDisciplina, setFiltroDisciplina] = useState('')
   const [apenasFavoritos, setApenasFavoritos] = useState(false)
   const [criando, setCriando] = useState(false)
+  const [sugerindo, setSugerindo] = useState(false)
   const [form, setForm] = useState({ disciplina: '', titulo: '', conteudo: '', tipo: 'mnemonico' })
 
   useEffect(() => {
@@ -57,6 +59,11 @@ export default function Bizus() {
   async function remover(id) {
     await bizusApi.remover(id)
     setBizus((prev) => prev.filter((b) => b.id !== id))
+  }
+
+  function aoSugerir(novos) {
+    setBizus((prev) => [...novos, ...prev])
+    setSugerindo(false)
   }
 
   function exportar() {
@@ -155,10 +162,22 @@ export default function Bizus() {
             </button>
           </div>
         </form>
+      ) : sugerindo ? (
+        <div className="mt-6">
+          <SugerirBizusForm targetExamId={concursoSelecionadoId} aoSugerir={aoSugerir} />
+          <button onClick={() => setSugerindo(false)} className="mt-2 text-xs text-muted hover:text-offwhite">
+            Cancelar
+          </button>
+        </div>
       ) : (
-        <button onClick={() => setCriando(true)} className="btn-primary mt-6 w-full">
-          + Novo bizu
-        </button>
+        <div className="mt-6 grid gap-2 sm:grid-cols-2">
+          <button onClick={() => setCriando(true)} className="btn-primary w-full">
+            + Novo bizu
+          </button>
+          <button onClick={() => setSugerindo(true)} disabled={!concursoSelecionadoId} className="btn-secondary w-full disabled:opacity-40">
+            ✨ Sugerir com IA
+          </button>
+        </div>
       )}
 
       {filtrados.length === 0 ? (
@@ -176,6 +195,7 @@ export default function Bizus() {
                 <div>
                   <p className="font-mono text-[10px] text-muted">
                     {b.disciplina} · {TIPOS.find((t) => t.valor === b.tipo)?.label ?? b.tipo}
+                    {b.origem === 'ia_gerada' && <span className="ml-1.5 text-electric-cyan">· sugerido por IA</span>}
                   </p>
                   <p className="mt-1 font-display font-semibold text-offwhite">{b.titulo}</p>
                 </div>

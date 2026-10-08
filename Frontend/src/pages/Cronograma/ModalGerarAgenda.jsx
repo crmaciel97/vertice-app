@@ -12,21 +12,34 @@ const DIAS = [
   { valor: 0, label: 'Dom' },
 ]
 
-// Mesma faixa de horário plausível de estudo usada no gerador do Backend (06h-23h) —
-// mostrar 24h aqui só confundiria o aluno com horários que o gerador nunca usaria.
-const HORAS_DO_DIA = Array.from({ length: 18 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`)
+const OPCOES_HORA = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, '0')}:00`) // 05h-23h
 
-// Fluxo pedido pelo usuário: antes de gerar a agenda automaticamente, (1) mostrar
-// quantas horas/semana serão distribuídas e deixar ajustar, (2) deixar marcar quais
-// horários do dia são intocáveis (refeição, translado, trabalho fixo etc.) — e avisar
-// em tempo real se o espaço livre não comporta a meta de horas escolhida.
-export default function ModalGerarAgenda({ targetExamId, config, aoFechar, aoConcluir }) {
+function gerarHorasDoDia(inicio, fim) {
+  const h1 = Number((inicio ?? '06:00').slice(0, 2))
+  const h2 = Number((fim ?? '23:00').slice(0, 2))
+  const horas = []
+  for (let h = h1; h <= h2; h++) horas.push(`${String(h).padStart(2, '0')}:00`)
+  return horas
+}
+
+// Fluxo em 2 etapas, como um coach faria antes de montar o plano: primeiro pergunta o
+// essencial (quantas horas/semana, a que horas o aluno de fato estuda no dia, se
+// sábado/domingo entram), só então mostra a grade pra marcar horários intocáveis — e
+// avisa em tempo real se o espaço livre não comporta a meta de horas escolhida.
+export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFechar, aoConcluir }) {
+  const [etapa, setEtapa] = useState('perguntas')
   const [horasSemanais, setHorasSemanais] = useState(config.faixaHoras?.min ?? 10)
+  const [horaInicioEstudo, setHoraInicioEstudo] = useState((perfil?.hora_inicio_estudo ?? '06:00').slice(0, 5))
+  const [horaFimEstudo, setHoraFimEstudo] = useState((perfil?.hora_fim_estudo ?? '23:00').slice(0, 5))
+  const [incluirFimDeSemana, setIncluirFimDeSemana] = useState(perfil?.incluir_fim_de_semana ?? true)
   const [blocos, setBlocos] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [gerando, setGerando] = useState(false)
   const [erro, setErro] = useState(null)
   const [resultado, setResultado] = useState(null)
+
+  const horasDoDia = gerarHorasDoDia(horaInicioEstudo, horaFimEstudo)
+  const diasConsiderados = incluirFimDeSemana ? DIAS : DIAS.filter((d) => d.valor !== 0 && d.valor !== 6)
 
   useEffect(() => {
     cronogramaApi.listar().then((lista) => {
@@ -34,6 +47,11 @@ export default function ModalGerarAgenda({ targetExamId, config, aoFechar, aoCon
       setCarregando(false)
     })
   }, [])
+
+  async function confirmarPerguntas() {
+    await modelosEstudoApi.definirPreferenciasHorario({ horaInicioEstudo, horaFimEstudo, incluirFimDeSemana })
+    setEtapa('bloqueios')
+  }
 
   function estaBloqueado(dia, hora) {
     return blocos.some((b) => b.dia_semana === dia && b.hora_inicio.slice(0, 5) === hora && b.protegido)
@@ -68,7 +86,7 @@ export default function ModalGerarAgenda({ targetExamId, config, aoFechar, aoCon
   }
 
   const slotsBloqueados = blocos.filter((b) => b.protegido).length
-  const totalSlots = DIAS.length * HORAS_DO_DIA.length
+  const totalSlots = diasConsiderados.length * horasDoDia.length
   const slotsLivres = totalSlots - slotsBloqueados
   const conflito = slotsLivres < horasSemanais
   const horasFaltantes = Math.max(0, horasSemanais - slotsLivres)
@@ -112,16 +130,20 @@ export default function ModalGerarAgenda({ targetExamId, config, aoFechar, aoCon
               Fechar
             </button>
           </>
-        ) : (
+        ) : etapa === 'perguntas' ? (
           <>
             <div className="flex items-center justify-between">
-              <p className="eyebrow">GERAR AGENDA AUTOMÁTICA</p>
+              <p className="eyebrow">ANTES DE MONTAR SEU PLANO</p>
               <button onClick={aoFechar} className="text-sm text-muted hover:text-offwhite">
                 ✕
               </button>
             </div>
+            <p className="mt-2 text-sm text-muted">
+              Pra montar um plano que você realmente vai seguir, preciso entender sua rotina — como faria um orientador
+              antes de fechar seu cronograma.
+            </p>
 
-            <div className="mt-4">
+            <div className="mt-5">
               <label className="text-sm font-medium text-offwhite">Quantas horas por semana você vai estudar?</label>
               <div className="mt-2 flex items-center gap-3">
                 <input
@@ -143,6 +165,76 @@ export default function ModalGerarAgenda({ targetExamId, config, aoFechar, aoCon
             </div>
 
             <div className="mt-5">
+              <label className="text-sm font-medium text-offwhite">A que horas você costuma começar e terminar de estudar?</label>
+              <p className="mt-1 text-xs text-muted">
+                Nunca vou te sugerir estudo fora dessa janela — de nada serve um plano com blocos de madrugada que você
+                nunca vai cumprir.
+              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <select
+                  value={horaInicioEstudo}
+                  onChange={(e) => setHoraInicioEstudo(e.target.value)}
+                  className="rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite"
+                >
+                  {OPCOES_HORA.map((h) => (
+                    <option key={h} value={h}>
+                      {h}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-sm text-muted">até</span>
+                <select
+                  value={horaFimEstudo}
+                  onChange={(e) => setHoraFimEstudo(e.target.value)}
+                  className="rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite"
+                >
+                  {OPCOES_HORA.map((h) => (
+                    <option key={h} value={h}>
+                      {h}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <label className="text-sm font-medium text-offwhite">Você vai incluir fins de semana no plano de estudos?</label>
+              <div className="mt-2 flex gap-2">
+                <button
+                  onClick={() => setIncluirFimDeSemana(true)}
+                  className={`rounded-lg border px-4 py-2 text-sm transition ${
+                    incluirFimDeSemana ? 'border-performance-green bg-performance-green/10 text-performance-green' : 'border-slate-2 text-muted'
+                  }`}
+                >
+                  Sim, sábado e domingo também
+                </button>
+                <button
+                  onClick={() => setIncluirFimDeSemana(false)}
+                  className={`rounded-lg border px-4 py-2 text-sm transition ${
+                    !incluirFimDeSemana ? 'border-performance-green bg-performance-green/10 text-performance-green' : 'border-slate-2 text-muted'
+                  }`}
+                >
+                  Não, só dias úteis
+                </button>
+              </div>
+            </div>
+
+            {erro && <p className="mt-3 text-xs text-danger">{erro}</p>}
+
+            <button onClick={confirmarPerguntas} className="btn-primary mt-6 w-full">
+              Continuar
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center justify-between">
+              <p className="eyebrow">GERAR AGENDA AUTOMÁTICA</p>
+              <button onClick={aoFechar} className="text-sm text-muted hover:text-offwhite">
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4">
               <label className="text-sm font-medium text-offwhite">
                 Marque os horários que NUNCA podem virar estudo (refeição, translado, trabalho fixo...)
               </label>
@@ -159,7 +251,7 @@ export default function ModalGerarAgenda({ targetExamId, config, aoFechar, aoCon
                     <thead>
                       <tr>
                         <th className="sticky left-0 z-10 bg-graphite p-1 text-muted"></th>
-                        {DIAS.map((d) => (
+                        {diasConsiderados.map((d) => (
                           <th key={d.valor} className="bg-graphite p-1 font-medium text-muted">
                             {d.label}
                           </th>
@@ -167,10 +259,10 @@ export default function ModalGerarAgenda({ targetExamId, config, aoFechar, aoCon
                       </tr>
                     </thead>
                     <tbody>
-                      {HORAS_DO_DIA.map((hora) => (
+                      {horasDoDia.map((hora) => (
                         <tr key={hora}>
                           <td className="sticky left-0 z-10 bg-graphite p-1 font-mono text-muted">{hora}</td>
-                          {DIAS.map((d) => {
+                          {diasConsiderados.map((d) => {
                             const bloqueado = estaBloqueado(d.valor, hora)
                             const ocupadoNaoProtegido = !bloqueado && temBlocoNaoProtegido(d.valor, hora)
                             return (
@@ -213,9 +305,14 @@ export default function ModalGerarAgenda({ targetExamId, config, aoFechar, aoCon
 
             {erro && <p className="mt-3 text-xs text-danger">{erro}</p>}
 
-            <button onClick={confirmar} disabled={gerando} className="btn-primary mt-5 w-full disabled:opacity-60">
-              {gerando ? 'Gerando agenda...' : 'Confirmar e gerar agenda'}
-            </button>
+            <div className="mt-5 flex gap-3">
+              <button onClick={() => setEtapa('perguntas')} className="text-sm text-muted hover:text-offwhite">
+                ← Voltar
+              </button>
+              <button onClick={confirmar} disabled={gerando} className="btn-primary flex-1 disabled:opacity-60">
+                {gerando ? 'Gerando agenda...' : 'Confirmar e gerar agenda'}
+              </button>
+            </div>
           </>
         )}
       </div>

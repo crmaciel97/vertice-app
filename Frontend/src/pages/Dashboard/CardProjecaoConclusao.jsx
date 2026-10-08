@@ -103,6 +103,39 @@ export default function CardProjecaoConclusao({ projecao }) {
         </div>
       )}
 
+      {projecao.projecaoPeloCronograma && !projecao.projecaoPeloCronograma.semHorasAlocadas && (
+        <div className="mt-3 rounded-lg border border-electric-cyan/20 bg-electric-cyan/5 px-3 py-2.5 text-sm">
+          <p className="font-mono text-[10px] text-electric-cyan">DIANTE DO SEU PLANEJAMENTO DE ESTUDO</p>
+          <p className="mt-1 text-offwhite">
+            Com as <span className="font-semibold">{projecao.projecaoPeloCronograma.horasSemanaisNoCronograma}h/semana</span>{' '}
+            que você montou no Cronograma, a projeção é concluir o edital em{' '}
+            <span className="font-mono font-semibold text-electric-cyan">{formatarData(projecao.projecaoPeloCronograma.dataEstimada)}</span>
+            {projecao.projecaoPeloCronograma.folgaDias !== undefined && (
+              <>
+                {' '}—{' '}
+                {projecao.projecaoPeloCronograma.vaiDarTempo ? (
+                  <span className="text-performance-green">
+                    {projecao.projecaoPeloCronograma.folgaDias} dias de folga antes da prova.
+                  </span>
+                ) : (
+                  <span className="text-danger">
+                    {Math.abs(projecao.projecaoPeloCronograma.folgaDias)} dias depois da prova — esse cronograma não é
+                    suficiente, vale aumentar as horas/semana ou revisar o plano.
+                  </span>
+                )}
+              </>
+            )}
+          </p>
+        </div>
+      )}
+
+      {projecao.projecaoPeloCronograma?.semHorasAlocadas && (
+        <div className="mt-3 rounded-lg border border-amber/20 bg-amber/5 px-3 py-2.5 text-xs text-amber">
+          Você ainda não tem nenhum bloco de "Estudo" no Cronograma — gere sua agenda automática para ver a projeção baseada
+          no seu planejamento real.
+        </div>
+      )}
+
       <p className="mt-3 text-[11px] text-muted">
         Baseado em {projecao.semanasComDado} semana(s) de atividade recente — quanto mais semanas de dado real, mais estreito
         fica o intervalo.

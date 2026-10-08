@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
+import { useAuth } from '../../context/AuthContext.jsx'
 import ModalGerarAgenda from './ModalGerarAgenda.jsx'
 
 const ORDEM_MODELOS = ['manual', 'iniciante', 'intermediario', 'avancado']
@@ -17,6 +18,7 @@ function faixaLabel(faixaHoras) {
 // um modal pede a quantidade de horas e os horários bloqueados (ModalGerarAgenda.jsx),
 // nunca gera silenciosamente.
 export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
+  const { profile } = useAuth()
   const [modelos, setModelos] = useState(null)
   const [modeloAtual, setModeloAtual] = useState(null)
   const [expandido, setExpandido] = useState(false)
@@ -121,6 +123,7 @@ export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
         <ModalGerarAgenda
           targetExamId={targetExamId}
           config={config}
+          perfil={profile}
           aoFechar={() => setModalAberto(false)}
           aoConcluir={aoAgendaGerada}
         />

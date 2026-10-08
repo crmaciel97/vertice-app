@@ -159,6 +159,32 @@ export async function obterProjecao(req, res) {
 
   const horasEstudadasUltimaSemana = (sessoesUltimaSemana ?? []).reduce((s, x) => s + x.duracao_liquida_segundos, 0) / 3600
 
+  // Horas que o Cronograma CONCRETO (não a meta abstrata do perfil) de fato tem
+  // alocadas como "estudo" por semana — usado pra responder "dado o plano que eu
+  // montei, quando eu termino o edital", não só "no ritmo que venho fazendo".
+  const { data: blocosEstudo } = await supabaseAdmin
+    .from('availability_blocks')
+    .select('id')
+    .eq('user_id', req.usuario.id)
+    .eq('categoria', 'estudo')
+
+  const horasSemanaisNoCronograma = (blocosEstudo ?? []).length
+
+  // Produtividade histórica real: pontos de edital ganhos nas últimas 4 semanas por
+  // hora efetivamente estudada no mesmo período — converte "horas planejadas" em
+  // "pontos esperados" usando o próprio histórico do aluno, não um chute genérico.
+  const ha28Dias2 = new Date(Date.now() - 28 * MS_POR_DIA).toISOString()
+  const { data: sessoesUltimas4Semanas } = await supabaseAdmin
+    .from('study_sessions')
+    .select('duracao_liquida_segundos')
+    .eq('user_id', req.usuario.id)
+    .not('finalizado_em', 'is', null)
+    .gte('iniciado_em', ha28Dias2)
+
+  const horasUltimas4Semanas = (sessoesUltimas4Semanas ?? []).reduce((s, x) => s + x.duracao_liquida_segundos, 0) / 3600
+  const pontosGanhosTotal4Semanas = pontosGanhosUltimas4Semanas.reduce((a, b) => a + b, 0)
+  const pontosPorHoraEstudada = horasUltimas4Semanas > 0 ? pontosGanhosTotal4Semanas / horasUltimas4Semanas : null
+
   const projecao = calcularProjecaoConclusao({
     pontosFeitos,
     pontosTotais,
@@ -166,6 +192,8 @@ export async function obterProjecao(req, res) {
     dataProva: concurso?.data_prova ?? null,
     horasSemanaisPlanejadas: profile?.horas_semanais_disponiveis ?? null,
     horasEstudadasUltimaSemana,
+    horasSemanaisNoCronograma,
+    pontosPorHoraEstudada,
   })
   res.json(projecao)
 }

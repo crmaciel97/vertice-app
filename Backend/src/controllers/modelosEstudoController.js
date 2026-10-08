@@ -50,6 +50,28 @@ export async function definirProtegido(req, res) {
   res.json(data)
 }
 
+// PUT /modelos-estudo/preferencias-horario — as perguntas do coach antes de gerar a
+// agenda automática (a que horas o aluno de fato começa/termina de estudar no dia, se
+// sábado/domingo entram no pool de slots). Ver migração 012.
+export async function definirPreferenciasHorario(req, res) {
+  const { horaInicioEstudo, horaFimEstudo, incluirFimDeSemana } = req.body
+
+  const atualizacao = {}
+  if (horaInicioEstudo !== undefined) atualizacao.hora_inicio_estudo = horaInicioEstudo
+  if (horaFimEstudo !== undefined) atualizacao.hora_fim_estudo = horaFimEstudo
+  if (incluirFimDeSemana !== undefined) atualizacao.incluir_fim_de_semana = !!incluirFimDeSemana
+
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .update(atualizacao)
+    .eq('id', req.usuario.id)
+    .select('hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana')
+    .single()
+
+  if (error) return res.status(500).json({ erro: error.message })
+  res.json(data)
+}
+
 // GET /modelos-estudo/pre-visualizar?targetExamId=...&horasSemanais=...
 // Chamado ANTES de gerar: mostra quantas horas a meta pede e se os horários já
 // bloqueados (protegidos) deixam espaço suficiente — pra avisar o conflito antes do

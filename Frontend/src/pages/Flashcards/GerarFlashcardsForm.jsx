@@ -11,6 +11,7 @@ export default function GerarFlashcardsForm({ targetExamId, aoGerar }) {
   const [quantidade, setQuantidade] = useState(10)
   const [gerando, setGerando] = useState(false)
   const [erro, setErro] = useState(null)
+  const [arquivo, setArquivo] = useState(null)
 
   useEffect(() => {
     if (!targetExamId) return
@@ -25,12 +26,13 @@ export default function GerarFlashcardsForm({ targetExamId, aoGerar }) {
     setErro(null)
     setGerando(true)
     try {
-      const novos = await flashcardsApi.gerar({
+      const resultado = await flashcardsApi.gerar({
         targetExamId,
         disciplinaIds: selecionadas.length > 0 ? selecionadas : undefined,
         quantidade,
+        arquivoProvasAnteriores: arquivo,
       })
-      aoGerar(novos)
+      aoGerar(resultado)
     } catch (err) {
       setErro(err.message)
     } finally {
@@ -71,6 +73,19 @@ export default function GerarFlashcardsForm({ targetExamId, aoGerar }) {
               onChange={(e) => setQuantidade(Number(e.target.value))}
               className="w-20 rounded-lg border border-slate-2 bg-obsidian px-2 py-1.5 text-sm text-offwhite"
             />
+          </div>
+
+          <div className="mt-4">
+            <label className="text-xs text-muted">
+              Prova anterior em PDF (opcional) — a IA usa o estilo real de cobrança da banca em vez de só o nome dela:
+            </label>
+            <input
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+              className="mt-2 block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border file:border-slate-2 file:bg-obsidian file:px-3 file:py-1.5 file:text-xs file:text-offwhite"
+            />
+            {arquivo && <p className="mt-1 text-xs text-performance-green">{arquivo.name} anexado</p>}
           </div>
 
           {erro && <p className="mt-3 text-xs text-danger">{erro}</p>}

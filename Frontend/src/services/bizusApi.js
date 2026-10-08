@@ -11,4 +11,5 @@ export const bizusApi = {
   criar: (dados) => api.post('/bizus', dados),
   atualizar: (id, dados) => api.put(`/bizus/${id}`, dados),
   remover: (id) => api.del(`/bizus/${id}`),
+  sugerir: (dados) => api.post('/bizus/sugerir', dados),
 }

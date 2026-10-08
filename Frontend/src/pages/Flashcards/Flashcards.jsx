@@ -17,6 +17,17 @@ export default function Flashcards() {
   const [revisando, setRevisando] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [mostrarGerador, setMostrarGerador] = useState(false)
+  const [abertos, setAbertos] = useState(new Set())
+  const [avisoProvasReais, setAvisoProvasReais] = useState(false)
+
+  function alternarAberto(id) {
+    setAbertos((prev) => {
+      const novo = new Set(prev)
+      if (novo.has(id)) novo.delete(id)
+      else novo.add(id)
+      return novo
+    })
+  }
 
   useEffect(() => {
     if (!concursoSelecionadoId) {
@@ -44,12 +55,16 @@ export default function Flashcards() {
     }))
   }
 
-  function aoGerar(novos) {
+  function aoGerar({ flashcards: novos, baseadoEmProvasReais }) {
     setDados((d) => ({
       paraRevisarHoje: [...(d?.paraRevisarHoje ?? []), ...novos],
       todos: [...novos, ...(d?.todos ?? [])],
     }))
     setMostrarGerador(false)
+    if (baseadoEmProvasReais) {
+      setAvisoProvasReais(true)
+      setTimeout(() => setAvisoProvasReais(false), 6000)
+    }
   }
 
   async function remover(id) {
@@ -129,21 +144,39 @@ export default function Flashcards() {
         )}
       </div>
 
+      {avisoProvasReais && (
+        <div className="card mt-4 border-electric-cyan/30 bg-electric-cyan/5">
+          <p className="text-sm text-electric-cyan">
+            Flashcards gerados com base no estilo real das provas anexadas, não só no conhecimento genérico sobre a banca.
+          </p>
+        </div>
+      )}
+
       {dados?.todos.length > 0 ? (
         <div className="mt-6">
           <p className="eyebrow mb-3">TODOS OS FLASHCARDS ({dados.todos.length})</p>
           <div className="space-y-2">
             {dados.todos.map((f) => (
-              <div key={f.id} className="flex items-center justify-between rounded-lg border border-slate-2 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm text-offwhite">{f.frente}</p>
-                  <p className="text-xs text-muted">
-                    {f.syllabus_subjects?.nome ?? 'Sem matéria'} · próxima revisão {new Date(`${f.proxima_revisao}T00:00:00`).toLocaleDateString('pt-BR')}
-                  </p>
+              <div key={f.id} className="rounded-lg border border-slate-2 px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <button onClick={() => alternarAberto(f.id)} className="min-w-0 flex-1 text-left">
+                    <p className="truncate text-sm text-offwhite">{f.frente}</p>
+                    <p className="text-xs text-muted">
+                      {f.syllabus_subjects?.nome ?? 'Sem matéria'} · próxima revisão {new Date(`${f.proxima_revisao}T00:00:00`).toLocaleDateString('pt-BR')}
+                    </p>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <button onClick={() => alternarAberto(f.id)} className="text-xs text-electric-cyan hover:underline">
+                      {abertos.has(f.id) ? 'ocultar' : 'ver resposta'}
+                    </button>
+                    <button onClick={() => remover(f.id)} className="text-xs text-muted hover:text-danger">
+                      remover
+                    </button>
+                  </div>
                 </div>
-                <button onClick={() => remover(f.id)} className="shrink-0 text-xs text-muted hover:text-danger">
-                  remover
-                </button>
+                {abertos.has(f.id) && (
+                  <p className="mt-3 border-t border-slate-2 pt-3 text-sm text-performance-green">{f.verso}</p>
+                )}
               </div>
             ))}
           </div>

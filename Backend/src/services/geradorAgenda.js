@@ -1,28 +1,55 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
 import { obterConfiguracaoModelo } from './modelosEstudo.js'
 
-// Horário plausível de estudo (06h-23h) — evita o gerador empilhar blocos de
-// madrugada só porque tecnicamente estavam "livres" na grade de 24h.
-const HORAS_DO_DIA = Array.from({ length: 18 }, (_, i) => `${String(i + 6).padStart(2, '0')}:00`)
-const DIAS = [0, 1, 2, 3, 4, 5, 6] // domingo..sábado, igual ao resto do app
+// Faixa de horário plausível de estudo — por padrão 06h-23h, mas o coach pergunta ao
+// aluno (onboarding ou ajuste no Cronograma) a que horas ele de fato começa/termina de
+// estudar, e se sábado/domingo entram no pool. Ver migração 012
+// (profiles.hora_inicio_estudo/hora_fim_estudo/incluir_fim_de_semana).
+function gerarHorasDoDia(horaInicio, horaFim) {
+  const inicio = Number((horaInicio ?? '06:00').slice(0, 2))
+  const fim = Number((horaFim ?? '23:00').slice(0, 2))
+  const horas = []
+  for (let h = inicio; h <= fim; h++) horas.push(`${String(h).padStart(2, '0')}:00`)
+  return horas
+}
+
+const DIAS_COM_FIM_DE_SEMANA = [0, 1, 2, 3, 4, 5, 6] // domingo..sábado
+const DIAS_SEM_FIM_DE_SEMANA = [1, 2, 3, 4, 5] // só dias úteis
 
 // Monta a lista de slots de 1h livres (não-protegidos) da semana, varrendo HORA como
 // loop externo e DIA como interno — isso espalha os slots ao longo dos 7 dias em vez
 // de esgotar um dia inteiro antes de passar pro próximo. Bug anterior: dia como loop
 // externo fazia o gerador consumir só domingo+segunda quando a meta de horas era
 // baixa, já que ele parava assim que atingia a quantidade necessária de blocos.
-function listarSlotsLivres(blocosExistentes) {
+function listarSlotsLivres(blocosExistentes, preferencias = {}) {
   const protegidos = new Set(
     (blocosExistentes ?? []).filter((b) => b.protegido).map((b) => `${b.dia_semana}-${b.hora_inicio.slice(0, 5)}`),
   )
 
+  const horasDoDia = gerarHorasDoDia(preferencias.horaInicioEstudo, preferencias.horaFimEstudo)
+  const dias = preferencias.incluirFimDeSemana === false ? DIAS_SEM_FIM_DE_SEMANA : DIAS_COM_FIM_DE_SEMANA
+
   const slots = []
-  for (const hora of HORAS_DO_DIA) {
-    for (const dia of DIAS) {
+  for (const hora of horasDoDia) {
+    for (const dia of dias) {
       if (!protegidos.has(`${dia}-${hora}`)) slots.push({ dia, hora })
     }
   }
   return slots
+}
+
+async function buscarPreferenciasHorario(userId) {
+  const { data: profile } = await supabaseAdmin
+    .from('profiles')
+    .select('hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana')
+    .eq('id', userId)
+    .single()
+
+  return {
+    horaInicioEstudo: profile?.hora_inicio_estudo,
+    horaFimEstudo: profile?.hora_fim_estudo,
+    incluirFimDeSemana: profile?.incluir_fim_de_semana,
+  }
 }
 
 async function buscarMateriasDoEdital(userId, targetExamId) {
@@ -59,8 +86,11 @@ export async function prevVerAgenda(userId, targetExamId, modeloEstudo, horasSem
 
   await buscarMateriasDoEdital(userId, targetExamId) // valida que há edital/matérias
 
-  const { data: blocosExistentes } = await supabaseAdmin.from('availability_blocks').select('*').eq('user_id', userId)
-  const slotsLivres = listarSlotsLivres(blocosExistentes)
+  const [{ data: blocosExistentes }, preferencias] = await Promise.all([
+    supabaseAdmin.from('availability_blocks').select('*').eq('user_id', userId),
+    buscarPreferenciasHorario(userId),
+  ])
+  const slotsLivres = listarSlotsLivres(blocosExistentes, preferencias)
   const horasProtegidas = (blocosExistentes ?? []).filter((b) => b.protegido).length
 
   const horasSemanais = horasSemanaisDesejadas ?? config.faixaHoras.min
@@ -91,17 +121,23 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
 
   const materias = await buscarMateriasDoEdital(userId, targetExamId)
 
-  let horasSemanais = horasSemanaisDesejadas
-  if (horasSemanais === undefined) {
-    const { data: profile } = await supabaseAdmin.from('profiles').select('horas_semanais_disponiveis').eq('id', userId).single()
-    horasSemanais = profile?.horas_semanais_disponiveis ?? config.faixaHoras.min
-  }
+  const { data: profile } = await supabaseAdmin
+    .from('profiles')
+    .select('horas_semanais_disponiveis, hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana')
+    .eq('id', userId)
+    .single()
+
+  const horasSemanais = horasSemanaisDesejadas ?? profile?.horas_semanais_disponiveis ?? config.faixaHoras.min
 
   // 1) blocos existentes: protegidos nunca são tocados; o resto (vazio ou gerado
   // automaticamente antes) vira "disponível" pra nova geração.
   const { data: blocosExistentes } = await supabaseAdmin.from('availability_blocks').select('*').eq('user_id', userId)
   const idsParaRemover = (blocosExistentes ?? []).filter((b) => !b.protegido).map((b) => b.id)
-  const slotsDisponiveis = listarSlotsLivres(blocosExistentes)
+  const slotsDisponiveis = listarSlotsLivres(blocosExistentes, {
+    horaInicioEstudo: profile?.hora_inicio_estudo,
+    horaFimEstudo: profile?.hora_fim_estudo,
+    incluirFimDeSemana: profile?.incluir_fim_de_semana,
+  })
 
   // 2) distribui horas proporcionalmente ao peso_edital de cada matéria (Pareto —
   // mesmo princípio do fator pesoEdital do Motor Vértice).
