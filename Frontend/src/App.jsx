@@ -27,6 +27,8 @@ import Insights from './pages/Insights/Insights.jsx'
 import VerticeIa from './pages/VerticeIa/VerticeIa.jsx'
 import CadernoErros from './pages/CadernoErros/CadernoErros.jsx'
 import Revisoes from './pages/Revisoes/Revisoes.jsx'
+import Flashcards from './pages/Flashcards/Flashcards.jsx'
+import Bizus from './pages/Bizus/Bizus.jsx'
 import Metas from './pages/Metas/Metas.jsx'
 import Recompensas from './pages/Recompensas/Recompensas.jsx'
 import Concursos from './pages/Concursos/Concursos.jsx'
@@ -72,6 +74,8 @@ export default function App() {
             <Route path="/vertice-ia" element={<VerticeIa />} />
             <Route path="/caderno-erros" element={<CadernoErros />} />
             <Route path="/revisoes" element={<Revisoes />} />
+            <Route path="/flashcards" element={<Flashcards />} />
+            <Route path="/bizus" element={<Bizus />} />
             <Route path="/metas" element={<Metas />} />
             <Route path="/recompensas" element={<Recompensas />} />
             <Route path="/concursos" element={<Concursos />} />

@@ -4,12 +4,16 @@ import { syllabusApi } from '../../services/syllabusApi.js'
 import { mockExamsApi } from '../../services/mockExamsApi.js'
 import { examCalendarApi } from '../../services/examCalendarApi.js'
 import { motorVerticeApi } from '../../services/motorVerticeApi.js'
+import { questoesApi } from '../../services/questoesApi.js'
+import { rewardsApi } from '../../services/rewardsApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { calcularProgressoEdital } from '../../utils/progresso.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import CardBancoDeHoras from './CardBancoDeHoras.jsx'
+import CardProjecaoConclusao from './CardProjecaoConclusao.jsx'
+import CardContagemQuestoes from './CardContagemQuestoes.jsx'
 
 function CardMetrica({ eyebrow, valor, legenda, cor = 'text-offwhite' }) {
   return (
@@ -19,10 +23,6 @@ function CardMetrica({ eyebrow, valor, legenda, cor = 'text-offwhite' }) {
       {legenda && <p className="mt-1 text-xs text-muted">{legenda}</p>}
     </div>
   )
-}
-
-function formatarData(iso) {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 }
 
 // Painel de visão geral: reúne cobertura do edital, Vértice Score (índice interno de
@@ -38,6 +38,8 @@ export default function Dashboard() {
   const [proximaProva, setProximaProva] = useState(null)
   const [verticeScore, setVerticeScore] = useState(null)
   const [projecao, setProjecao] = useState(null)
+  const [contagemQuestoes, setContagemQuestoes] = useState(null)
+  const [saldoVPoints, setSaldoVPoints] = useState(null)
   const [mostrarCalculoScore, setMostrarCalculoScore] = useState(false)
   const [carregando, setCarregando] = useState(true)
 
@@ -53,7 +55,9 @@ export default function Dashboard() {
       examCalendarApi.listar(),
       motorVerticeApi.score(concursoSelecionadoId),
       motorVerticeApi.projecao(concursoSelecionadoId),
-    ]).then(([edital, listaSimulados, provas, score, proj]) => {
+      questoesApi.contagem(),
+      rewardsApi.listar(),
+    ]).then(([edital, listaSimulados, provas, score, proj, questoes, recompensas]) => {
       setMaterias(edital.materias)
       setSimulados(listaSimulados)
       const futuras = provas
@@ -62,6 +66,8 @@ export default function Dashboard() {
       setProximaProva(futuras[0] ?? null)
       setVerticeScore(score)
       setProjecao(proj)
+      setContagemQuestoes(questoes)
+      setSaldoVPoints(recompensas.saldo)
       setCarregando(false)
     })
   }, [concursoSelecionadoId])
@@ -107,7 +113,9 @@ export default function Dashboard() {
         <CardBancoDeHoras />
       </div>
 
-      {/* Vértice Score — índice interno de organização, nunca "chance de aprovação" */}
+      {/* Vértice Score (índice de organização) e V-Points (gamificação de recompensas)
+          são dois sistemas DIFERENTES — mostrados lado a lado aqui pra deixar isso claro,
+          já que o nome parecido gera confusão. */}
       {verticeScore && (
         <div className="card mt-6 border-slate-2">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -116,6 +124,13 @@ export default function Dashboard() {
               <p className="mt-1 font-mono text-4xl font-bold text-performance-green">{verticeScore.score}</p>
               <p className="mt-1 text-xs text-muted">Índice interno de organização do estudo — não é chance de aprovação.</p>
             </div>
+            {saldoVPoints !== null && (
+              <Link to="/recompensas" className="text-right transition hover:opacity-80">
+                <p className="eyebrow justify-end flex">V-POINTS</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-electric-cyan">{saldoVPoints}</p>
+                <p className="mt-0.5 text-[11px] text-muted">pontos de recompensa</p>
+              </Link>
+            )}
             <button onClick={() => setMostrarCalculoScore((v) => !v)} className="text-xs text-electric-cyan hover:underline">
               {mostrarCalculoScore ? 'Ocultar cálculo' : 'Como é calculado?'}
             </button>
@@ -158,33 +173,12 @@ export default function Dashboard() {
           legenda={proximaProva?.nome_prova ?? 'Nenhuma cadastrada'}
           cor="text-amber"
         />
-        <CardMetrica eyebrow="MATÉRIAS NO EDITAL" valor={materias.length} legenda="assuntos priorizados pelo Motor Vértice" />
+        <CardContagemQuestoes contagem={contagemQuestoes} />
       </div>
 
-      {/* Projeção de conclusão do edital — nunca falsa precisão (seção 8.5) */}
-      {projecao && (
-        <div className="card mt-6 border-slate-2">
-          <p className="eyebrow">PROJEÇÃO DE CONCLUSÃO DO EDITAL</p>
-          {projecao.editalVazio && (
-            <p className="mt-2 text-sm text-muted">
-              Cadastre matérias e assuntos no Edital para o Vértice começar a projetar sua data de conclusão.
-            </p>
-          )}
-          {projecao.concluido && <p className="mt-2 text-performance-green">Edital 100% consolidado. 🎉</p>}
-          {projecao.semDadosSuficientes && (
-            <p className="mt-2 text-sm text-muted">
-              Ainda sem dados suficientes — consolide alguns assuntos nas próximas semanas para o Vértice estimar sua data.
-            </p>
-          )}
-          {projecao.dataMin && (
-            <p className="mt-2 text-sm">
-              No seu ritmo atual, o edital termina entre{' '}
-              <span className="font-mono text-offwhite">{formatarData(projecao.dataMin)}</span> e{' '}
-              <span className="font-mono text-offwhite">{formatarData(projecao.dataMax)}</span>.
-            </p>
-          )}
-        </div>
-      )}
+      <div className="mt-6">
+        <CardProjecaoConclusao projecao={projecao} />
+      </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <Link to="/edital" className="card border-slate-2 transition hover:border-slate-2">

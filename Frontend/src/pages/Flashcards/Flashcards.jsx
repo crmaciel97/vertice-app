@@ -1,0 +1,163 @@
+import { useEffect, useState } from 'react'
+import { flashcardsApi } from '../../services/flashcardsApi.js'
+import { useConcursos } from '../../hooks/useConcursos.js'
+import { Simbolo } from '../../components/Logo.jsx'
+import EstadoVazio from '../../components/EstadoVazio.jsx'
+import SeletorConcurso from '../../components/SeletorConcurso.jsx'
+import GerarFlashcardsForm from './GerarFlashcardsForm.jsx'
+import CardRevisao from './CardRevisao.jsx'
+
+// Gamificação de flashcards com IA: gera cartões por concurso/matéria, revisão ativa
+// estilo Anki (vira o cartão, avalia 0-5) com repetição espaçada SM-2 de verdade —
+// diferente da aba Revisões (que só agenda data sem conteúdo nenhum anexado).
+export default function Flashcards() {
+  const { concursos, concursoSelecionadoId, setConcursoSelecionadoId, carregando: carregandoConcursos } = useConcursos()
+  const [dados, setDados] = useState(null)
+  const [fila, setFila] = useState([])
+  const [revisando, setRevisando] = useState(false)
+  const [carregando, setCarregando] = useState(true)
+  const [mostrarGerador, setMostrarGerador] = useState(false)
+
+  useEffect(() => {
+    if (!concursoSelecionadoId) {
+      setCarregando(false)
+      return
+    }
+    setCarregando(true)
+    flashcardsApi.listar(concursoSelecionadoId).then((d) => {
+      setDados(d)
+      setCarregando(false)
+    })
+  }, [concursoSelecionadoId])
+
+  function iniciarRevisao() {
+    setFila(dados.paraRevisarHoje)
+    setRevisando(true)
+  }
+
+  async function avaliar(id, desempenho) {
+    await flashcardsApi.revisar(id, desempenho)
+    setFila((prev) => prev.slice(1))
+    setDados((d) => ({
+      ...d,
+      paraRevisarHoje: d.paraRevisarHoje.filter((f) => f.id !== id),
+    }))
+  }
+
+  function aoGerar(novos) {
+    setDados((d) => ({
+      paraRevisarHoje: [...(d?.paraRevisarHoje ?? []), ...novos],
+      todos: [...novos, ...(d?.todos ?? [])],
+    }))
+    setMostrarGerador(false)
+  }
+
+  async function remover(id) {
+    await flashcardsApi.remover(id)
+    setDados((d) => ({
+      paraRevisarHoje: d.paraRevisarHoje.filter((f) => f.id !== id),
+      todos: d.todos.filter((f) => f.id !== id),
+    }))
+  }
+
+  if (carregandoConcursos || carregando) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Simbolo size={32} className="animate-pulse" />
+      </div>
+    )
+  }
+
+  if (concursos.length === 0) {
+    return <EstadoVazio titulo="Nenhum concurso cadastrado" descricao="Cadastre um concurso-alvo para gerar flashcards." />
+  }
+
+  if (revisando) {
+    const atual = fila[0]
+    return (
+      <div className="mx-auto max-w-2xl">
+        <div className="flex items-center justify-between">
+          <p className="eyebrow">REVISANDO · {fila.length} restante(s)</p>
+          <button onClick={() => setRevisando(false)} className="text-xs text-muted hover:text-offwhite">
+            Sair da revisão
+          </button>
+        </div>
+
+        <div className="mt-6">
+          {atual ? (
+            <CardRevisao flashcard={atual} aoAvaliar={avaliar} />
+          ) : (
+            <div className="card border-performance-green/30 bg-performance-green/5 py-10 text-center">
+              <p className="font-display text-lg font-semibold text-performance-green">Revisão concluída! 🎉</p>
+              <button onClick={() => setRevisando(false)} className="btn-primary mt-4">
+                Voltar
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="eyebrow">FLASHCARDS</p>
+          <h1 className="mt-2 font-display text-3xl font-bold">Revisão ativa com IA</h1>
+        </div>
+        <SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />
+      </div>
+
+      {dados?.paraRevisarHoje.length > 0 && (
+        <div className="card mt-6 border-performance-green/30 bg-performance-green/5">
+          <p className="eyebrow">PARA REVISAR HOJE</p>
+          <p className="mt-1 font-mono text-3xl font-bold text-performance-green">{dados.paraRevisarHoje.length}</p>
+          <button onClick={iniciarRevisao} className="btn-primary mt-3 w-full">
+            Começar revisão
+          </button>
+        </div>
+      )}
+
+      <div className="mt-6">
+        {mostrarGerador ? (
+          <GerarFlashcardsForm targetExamId={concursoSelecionadoId} aoGerar={aoGerar} />
+        ) : (
+          <button onClick={() => setMostrarGerador(true)} className="btn-secondary w-full">
+            + Gerar novos flashcards com IA
+          </button>
+        )}
+      </div>
+
+      {dados?.todos.length > 0 ? (
+        <div className="mt-6">
+          <p className="eyebrow mb-3">TODOS OS FLASHCARDS ({dados.todos.length})</p>
+          <div className="space-y-2">
+            {dados.todos.map((f) => (
+              <div key={f.id} className="flex items-center justify-between rounded-lg border border-slate-2 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-offwhite">{f.frente}</p>
+                  <p className="text-xs text-muted">
+                    {f.syllabus_subjects?.nome ?? 'Sem matéria'} · próxima revisão {new Date(`${f.proxima_revisao}T00:00:00`).toLocaleDateString('pt-BR')}
+                  </p>
+                </div>
+                <button onClick={() => remover(f.id)} className="shrink-0 text-xs text-muted hover:text-danger">
+                  remover
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        !mostrarGerador && (
+          <div className="mt-6">
+            <EstadoVazio
+              titulo="Nenhum flashcard ainda"
+              descricao="Gere seus primeiros flashcards com IA para começar a revisar de forma ativa."
+            />
+          </div>
+        )
+      )}
+    </div>
+  )
+}

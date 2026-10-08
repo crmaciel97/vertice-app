@@ -11,6 +11,8 @@ const ITENS_MENU = [
   { path: '/calendario-provas', label: 'Calendário de Provas' },
   { path: '/edital', label: 'Edital' },
   { path: '/revisoes', label: 'Revisões' },
+  { path: '/flashcards', label: 'Flashcards' },
+  { path: '/bizus', label: 'Bizus e Teoremas' },
   { path: '/vertice-ia', label: 'Vértice IA' },
   { path: '/caderno-erros', label: 'Caderno de Erros' },
   { path: '/simulados', label: 'Simulados' },

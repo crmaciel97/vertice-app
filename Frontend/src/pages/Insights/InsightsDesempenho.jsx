@@ -35,7 +35,7 @@ const TECNICA_LABEL = {
 // cruza cobertura+desempenho (matérias fracas), tempo sem revisar (assuntos parados),
 // caderno de erros (padrão de erro) e eficiência por técnica de estudo — tudo cruzando
 // dados que já existem em outras telas, sem recalcular nada do zero.
-export default function InsightsDesempenho({ targetExamId }) {
+export default function InsightsDesempenho({ targetExamId, aoCarregar }) {
   const [planejadoXRealizado, setPlanejadoXRealizado] = useState(null)
   const [errosInsights, setErrosInsights] = useState(null)
   const [insightDesempenho, setInsightDesempenho] = useState(null)
@@ -55,6 +55,13 @@ export default function InsightsDesempenho({ targetExamId }) {
     eficienciaPorTecnica.length >= 2
       ? eficienciaPorTecnica.filter((t) => t.taxaAcerto !== null).sort((a, b) => b.taxaAcerto - a.taxaAcerto)[0]
       : null
+
+  // Repassa os dados já carregados aqui pro componente pai (SinteseOrientador), sem
+  // duplicar as chamadas de API.
+  useEffect(() => {
+    if (insightDesempenho) aoCarregar?.({ materiasParaPriorizar, assuntosParados })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [insightDesempenho])
 
   const temInsights =
     materiasParaPriorizar.length > 0 ||

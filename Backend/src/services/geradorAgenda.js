@@ -117,6 +117,12 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
   // 3) interleaving: percorre os slots já espalhados por dia (ver listarSlotsLivres),
   // alternando a matéria a cada bloco alocado (round-robin ponderado) em vez de
   // preencher uma matéria inteira antes de passar pra próxima.
+  //
+  // tipo_atividade agora é preenchido de verdade (antes ficava sempre null, apesar da
+  // coluna existir desde a migração 006): a proporção teoria/prática do modelo decide
+  // se o N-ésimo bloco de uma matéria é 'teoria' ou 'questoes', e a cada ~7 blocos
+  // reserva 1 de 'revisao' — aproximação de simuladosPorSemana/intervalo de revisão
+  // sem precisar de um agendamento tão granular quanto dias exatos.
   const novosBlocos = []
   let indiceMateria = 0
 
@@ -135,6 +141,19 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
     }
     if (!materiaEscolhida) break // todas as matérias já atingiram a meta
 
+    // tipo de atividade deste bloco: a cada 7º bloco geral vira revisão (frequência
+    // aproximada de 1x/semana, independente da matéria); senão, segue a proporção
+    // teoria/prática do modelo, decidida pela posição relativa dentro da meta da
+    // própria matéria (primeiros blocos = teoria, últimos = prática — faz sentido
+    // estudar a base antes de praticar questões daquele assunto).
+    let tipoAtividade
+    if (novosBlocos.length > 0 && novosBlocos.length % 7 === 6) {
+      tipoAtividade = 'revisao'
+    } else {
+      const progressoNaMateria = materiaEscolhida.alocados / materiaEscolhida.meta
+      tipoAtividade = progressoNaMateria <= config.proporcaoTeoria ? 'teoria' : 'questoes'
+    }
+
     materiaEscolhida.alocados += 1
     const [h, m] = slot.hora.split(':').map(Number)
     const fim = `${String((h + 1) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`
@@ -146,6 +165,7 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
       hora_fim: fim,
       categoria: 'estudo',
       syllabus_subject_id: materiaEscolhida.materiaId,
+      tipo_atividade: tipoAtividade,
       gerado_automaticamente: true,
       protegido: false,
     })

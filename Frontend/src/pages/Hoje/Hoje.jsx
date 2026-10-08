@@ -4,9 +4,23 @@ import { supabase } from '../../services/supabaseClient.js'
 import { motorVerticeApi } from '../../services/motorVerticeApi.js'
 import { examCalendarApi } from '../../services/examCalendarApi.js'
 import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
+import { questoesApi } from '../../services/questoesApi.js'
+import { mockExamsApi } from '../../services/mockExamsApi.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
+
+function inicioDoDiaISO() {
+  return new Date(new Date().toDateString()).toISOString()
+}
+
+function inicioDaSemanaISO() {
+  const hoje = new Date()
+  const d = new Date(hoje)
+  d.setDate(hoje.getDate() - hoje.getDay())
+  d.setHours(0, 0, 0, 0)
+  return d.toISOString()
+}
 
 const MINUTOS_SUGERIDOS_POR_TIPO_ITEM = 50
 
@@ -21,6 +35,8 @@ export default function Hoje() {
   const [priorizacao, setPriorizacao] = useState([])
   const [proximaProva, setProximaProva] = useState(null)
   const [metaEstudo, setMetaEstudo] = useState(null)
+  const [questoesHoje, setQuestoesHoje] = useState(null)
+  const [simuladosSemana, setSimuladosSemana] = useState(0)
   const [carregando, setCarregando] = useState(true)
 
   useEffect(() => {
@@ -47,7 +63,18 @@ export default function Hoje() {
       setProximaProva(futuras[0] ?? null)
 
       const modelo = await modelosEstudoApi.obterAtual()
-      if (modelo.configuracao.automatico) setMetaEstudo(modelo.configuracao)
+      if (modelo.configuracao.automatico) {
+        setMetaEstudo(modelo.configuracao)
+
+        const [contagemHoje, simulados] = await Promise.all([
+          questoesApi.contagem(inicioDoDiaISO()),
+          concursoAtivo ? mockExamsApi.listar(concursoAtivo.id) : Promise.resolve([]),
+        ])
+        setQuestoesHoje(contagemHoje.geral.total)
+
+        const inicioSemana = inicioDaSemanaISO()
+        setSimuladosSemana(simulados.filter((s) => s.criado_em >= inicioSemana).length)
+      }
 
       setCarregando(false)
     }
@@ -156,15 +183,46 @@ export default function Hoje() {
       {metaEstudo && (
         <div className="card mt-6 border-slate-2">
           <p className="eyebrow">META DE HOJE · {metaEstudo.label.toUpperCase()}</p>
-          <div className="mt-2 flex gap-5 font-mono text-sm text-offwhite">
-            <span>
-              <span className="text-performance-green">{metaEstudo.questoesPorDiaSugerido}</span> questões
-            </span>
-            <span>
-              <span className="text-performance-green">{metaEstudo.simuladosPorSemana}</span> simulados/sem.
-            </span>
+
+          <div className="mt-3 space-y-3">
+            <div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-offwhite">Questões hoje</span>
+                <span className="font-mono text-muted">
+                  {questoesHoje ?? 0}/{metaEstudo.questoesPorDiaSugerido}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate">
+                <div
+                  className={`h-full transition-all ${(questoesHoje ?? 0) >= metaEstudo.questoesPorDiaSugerido ? 'bg-performance-green' : 'bg-amber'}`}
+                  style={{ width: `${Math.min(100, Math.round(((questoesHoje ?? 0) / metaEstudo.questoesPorDiaSugerido) * 100))}%` }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-offwhite">Simulados essa semana</span>
+                <span className="font-mono text-muted">
+                  {simuladosSemana}/{Math.ceil(metaEstudo.simuladosPorSemana)}
+                </span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate">
+                <div
+                  className={`h-full transition-all ${simuladosSemana >= metaEstudo.simuladosPorSemana ? 'bg-performance-green' : 'bg-amber'}`}
+                  style={{ width: `${Math.min(100, Math.round((simuladosSemana / Math.ceil(metaEstudo.simuladosPorSemana)) * 100))}%` }}
+                />
+              </div>
+            </div>
           </div>
-          <Link to="/cronograma" className="mt-2 inline-block text-xs text-electric-cyan hover:underline">
+
+          {(questoesHoje ?? 0) < metaEstudo.questoesPorDiaSugerido && (
+            <p className="mt-3 text-xs text-amber">
+              Faltam {metaEstudo.questoesPorDiaSugerido - (questoesHoje ?? 0)} questões pra bater a meta de hoje.
+            </p>
+          )}
+
+          <Link to="/cronograma" className="mt-3 inline-block text-xs text-electric-cyan hover:underline">
             Ajustar modelo de estudo →
           </Link>
         </div>

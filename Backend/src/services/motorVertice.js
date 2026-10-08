@@ -136,27 +136,110 @@ export function calcularPriorizacao(materias, dataProva) {
   return candidatos.sort((a, b) => b.score - a.score)
 }
 
-// Projeção de conclusão do edital (seção 8.5): usa a velocidade histórica (itens
-// consolidados por semana, medida pelas últimas sessões) para estimar quando o
-// conteúdo restante termina. Sem dado suficiente, devolve null (o Frontend mostra
-// "ainda sem dados" em vez de forçar uma data).
-export function calcularProjecaoConclusao({ itensRestantes, itensConsolidadosUltimos30Dias }) {
-  if (itensRestantes <= 0) return { concluido: true }
-  if (itensConsolidadosUltimos30Dias <= 0) return { semDadosSuficientes: true }
+// Projeção de conclusão do edital (seção 8.5) — reformulada pra ser profissional e
+// calculista de verdade: a versão antiga só contava ITENS consolidados (ignorando que
+// "Direito Constitucional inteiro" e "um artigo de lei seca" são itens do mesmo peso),
+// nunca olhava a data da prova, e sua banda de confiança fixa (±15%/±20%) sobre uma
+// amostra pequena de 30 dias gerava intervalos de meses de diferença.
+//
+// Nova fórmula:
+//   1. Mede COBERTURA (% de pontos feitos, igual ao card do Edital — cada item vale até
+//      3 pontos: teoria/questões/revisão), não contagem bruta de itens. Pontos
+//      parciais contam, então progresso real aparece mais cedo.
+//   2. Velocidade = pontos de cobertura ganhos por semana, em MÉDIA MÓVEL das últimas
+//      4 semanas (não só "últimos 30 dias" como um bloco único) — suaviza ruído de
+//      semanas atípicas (ex: uma semana de prova de outro concurso).
+//   3. Compara a data projetada de conclusão DIRETAMENTE com target_exams.data_prova
+//      (quando existe) — o dado mais importante pro aluno: "vai dar tempo ou não".
+//   4. Também projeta a MELHOR velocidade possível (capacidade do modelo de estudo /
+//      horas_semanais_disponiveis) pra mostrar se o problema é ritmo real abaixo do
+//      planejado, não só "vai terminar tarde".
+export function calcularProjecaoConclusao({
+  pontosFeitos,
+  pontosTotais,
+  pontosGanhosUltimas4Semanas, // array de 4 números, semana mais antiga primeiro
+  dataProva,
+  horasSemanaisPlanejadas,
+  horasEstudadasUltimaSemana,
+}) {
+  if (pontosTotais <= 0) return { editalVazio: true }
 
-  const velocidadeSemanal = itensConsolidadosUltimos30Dias / (30 / 7)
-  const semanasRestantes = itensRestantes / velocidadeSemanal
+  const pontosRestantes = Math.max(0, pontosTotais - pontosFeitos)
+  const coberturaAtual = Math.round((pontosFeitos / pontosTotais) * 100)
 
+  if (pontosRestantes === 0) return { concluido: true, coberturaAtual: 100 }
+
+  const semanasComDado = (pontosGanhosUltimas4Semanas ?? []).filter((p) => p > 0).length
+  if (semanasComDado === 0) {
+    return { semDadosSuficientes: true, coberturaAtual, pontosRestantes }
+  }
+
+  // Média móvel simples das últimas 4 semanas (zeros contam — uma semana parada é sinal
+  // real de queda de ritmo, não deve ser descartada da média).
+  const velocidadeSemanal = pontosGanhosUltimas4Semanas.reduce((a, b) => a + b, 0) / pontosGanhosUltimas4Semanas.length
+  if (velocidadeSemanal <= 0) {
+    return { semDadosSuficientes: true, coberturaAtual, pontosRestantes, velocidadeParada: true }
+  }
+
+  const semanasRestantes = pontosRestantes / velocidadeSemanal
   const diasEstimados = Math.round(semanasRestantes * 7)
-  // intervalo de confiança simples: ±20% para nunca prometer falsa precisão (seção 8.5)
-  const diasMin = Math.round(diasEstimados * 0.85)
-  const diasMax = Math.round(diasEstimados * 1.2)
+
+  // Banda de confiança agora é função da QUANTIDADE de semanas com dado real: com só 1
+  // semana de histórico a incerteza é maior (±35%); com as 4 completas, mais estreita
+  // (±15%) — nunca finge mais precisão do que o dado suporta, mas também não explode
+  // pra 6 meses de diferença só por causa de um denominador pequeno.
+  const margemPorSemanasDeDado = { 1: 0.35, 2: 0.28, 3: 0.2, 4: 0.15 }
+  const margem = margemPorSemanasDeDado[semanasComDado] ?? 0.35
+
+  const diasMin = Math.max(1, Math.round(diasEstimados * (1 - margem)))
+  const diasMax = Math.round(diasEstimados * (1 + margem))
 
   const hoje = new Date()
   const dataMin = new Date(hoje.getTime() + diasMin * MS_POR_DIA)
   const dataMax = new Date(hoje.getTime() + diasMax * MS_POR_DIA)
+  const dataEstimadaCentral = new Date(hoje.getTime() + diasEstimados * MS_POR_DIA)
 
-  return { dataMin: dataMin.toISOString().slice(0, 10), dataMax: dataMax.toISOString().slice(0, 10) }
+  const resultado = {
+    coberturaAtual,
+    pontosRestantes,
+    dataMin: dataMin.toISOString().slice(0, 10),
+    dataMax: dataMax.toISOString().slice(0, 10),
+    dataEstimadaCentral: dataEstimadaCentral.toISOString().slice(0, 10),
+    semanasComDado,
+  }
+
+  // Comparação direta com a prova: o dado mais importante. "vai dar tempo?" em vez de
+  // só "quando termina" solto no ar.
+  if (dataProva) {
+    const diasAteProva = Math.round((new Date(`${dataProva}T00:00:00`) - hoje) / MS_POR_DIA)
+    const folgaDias = diasAteProva - diasEstimados
+
+    resultado.diasAteProva = diasAteProva
+    resultado.folgaDias = folgaDias
+
+    if (diasAteProva <= 0) {
+      resultado.statusPrazo = 'prova_chegou'
+    } else if (folgaDias >= 14) {
+      resultado.statusPrazo = 'confortavel'
+    } else if (folgaDias >= 0) {
+      resultado.statusPrazo = 'apertado'
+    } else {
+      resultado.statusPrazo = 'nao_vai_dar_tempo'
+      // quanto de velocidade extra (pontos/semana) seria preciso pra chegar a tempo
+      const semanasAteProva = diasAteProva / 7
+      resultado.velocidadeNecessariaPorSemana = semanasAteProva > 0 ? Math.ceil(pontosRestantes / semanasAteProva) : null
+    }
+  }
+
+  // Ritmo real vs. planejado: se o modelo de estudo promete N horas/semana mas o aluno
+  // estudou menos que isso na última semana, aponta isso como causa provável do atraso.
+  if (horasSemanaisPlanejadas && horasEstudadasUltimaSemana !== undefined) {
+    resultado.horasSemanaisPlanejadas = horasSemanaisPlanejadas
+    resultado.horasEstudadasUltimaSemana = Math.round(horasEstudadasUltimaSemana * 10) / 10
+    resultado.ritmoAbaixoDoPlanejado = horasEstudadasUltimaSemana < horasSemanaisPlanejadas * 0.8
+  }
+
+  return resultado
 }
 
 // Vértice Score (seção 8.12): índice interno de organização do estudo (0-100), NUNCA

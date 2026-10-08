@@ -86,6 +86,9 @@ export async function obterPriorizacao(req, res) {
 }
 
 // GET /motor-vertice/projecao?targetExamId=...
+// Reformulado pra ser profissional e calculista (ver comentário em motorVertice.js):
+// mede cobertura em PONTOS (não itens brutos), vê a velocidade em média móvel de 4
+// semanas, e compara com a data real da prova + o ritmo planejado do modelo de estudo.
 export async function obterProjecao(req, res) {
   const { targetExamId } = req.query
   if (!targetExamId) return res.status(400).json({ erro: 'targetExamId é obrigatório.' })
@@ -97,14 +100,73 @@ export async function obterProjecao(req, res) {
     return res.json({ editalVazio: true })
   }
 
-  const itensRestantes = todosItens.filter((i) => !(i.teoria_feita && i.questoes_feitas && i.revisao_feita)).length
+  // Cobertura em pontos: cada item vale até 3 (teoria/questões/revisão) — igual ao
+  // cálculo de metricasEdital.js, pra bater com o que a aba Edital já mostra.
+  const pontosTotais = todosItens.length * 3
+  const pontosFeitos = todosItens.reduce(
+    (soma, i) => soma + (i.teoria_feita ? 1 : 0) + (i.questoes_feitas ? 1 : 0) + (i.revisao_feita ? 1 : 0),
+    0,
+  )
 
-  const ha30Dias = new Date(Date.now() - 30 * MS_POR_DIA).toISOString()
-  const itensConsolidadosUltimos30Dias = todosItens.filter(
-    (i) => i.teoria_feita && i.questoes_feitas && i.revisao_feita && i.atualizado_em >= ha30Dias,
-  ).length
+  // Velocidade: em vez de contar só o estado atual (que não diz QUANDO cada caixa foi
+  // marcada dentro da janela), soma quantas caixas novas foram marcadas em cada uma das
+  // últimas 4 semanas, usando study_sessions como proxy de "toque" no item (a mesma
+  // lógica que zera o fator tempoSemRevisar do Motor Vértice) — mais fiel à trajetória
+  // real do que um snapshot único de 30 dias.
+  const itemIds = todosItens.map((i) => i.id)
+  const ha28Dias = new Date(Date.now() - 28 * MS_POR_DIA)
+  const { data: sessoesRecentes } = await supabaseAdmin
+    .from('study_sessions')
+    .select('syllabus_item_id, iniciado_em, questoes_feitas')
+    .eq('user_id', req.usuario.id)
+    .not('finalizado_em', 'is', null)
+    .gte('iniciado_em', ha28Dias.toISOString())
+    .in('syllabus_item_id', itemIds.length > 0 ? itemIds : ['00000000-0000-0000-0000-000000000000'])
 
-  const projecao = calcularProjecaoConclusao({ itensRestantes, itensConsolidadosUltimos30Dias })
+  // Aproximação: cada sessão de estudo finalizada num item conta como 1 ponto de
+  // progresso naquela semana (teoria tocada), e se registrou questões, mais 1 ponto
+  // (questões praticadas) — não é uma contagem exata de qual caixa foi marcada
+  // (o sistema não grava esse evento), mas é um proxy muito mais fiel à atividade real
+  // semana a semana do que "itens 100% consolidados", que é um evento raro e tardio.
+  const pontosGanhosUltimas4Semanas = [0, 0, 0, 0]
+  for (const s of sessoesRecentes ?? []) {
+    const diasAtras = Math.floor((Date.now() - new Date(s.iniciado_em).getTime()) / MS_POR_DIA)
+    const semanaIndex = Math.min(3, Math.floor(diasAtras / 7)) // 0 = semana mais recente
+    const pontos = 1 + (s.questoes_feitas > 0 ? 1 : 0)
+    pontosGanhosUltimas4Semanas[3 - semanaIndex] += pontos // inverte: [mais antiga...mais recente]
+  }
+
+  const { data: concurso } = await supabaseAdmin
+    .from('target_exams')
+    .select('data_prova')
+    .eq('id', targetExamId)
+    .eq('user_id', req.usuario.id)
+    .maybeSingle()
+
+  const { data: profile } = await supabaseAdmin
+    .from('profiles')
+    .select('horas_semanais_disponiveis')
+    .eq('id', req.usuario.id)
+    .single()
+
+  const ha7Dias = new Date(Date.now() - 7 * MS_POR_DIA).toISOString()
+  const { data: sessoesUltimaSemana } = await supabaseAdmin
+    .from('study_sessions')
+    .select('duracao_liquida_segundos')
+    .eq('user_id', req.usuario.id)
+    .not('finalizado_em', 'is', null)
+    .gte('iniciado_em', ha7Dias)
+
+  const horasEstudadasUltimaSemana = (sessoesUltimaSemana ?? []).reduce((s, x) => s + x.duracao_liquida_segundos, 0) / 3600
+
+  const projecao = calcularProjecaoConclusao({
+    pontosFeitos,
+    pontosTotais,
+    pontosGanhosUltimas4Semanas,
+    dataProva: concurso?.data_prova ?? null,
+    horasSemanaisPlanejadas: profile?.horas_semanais_disponiveis ?? null,
+    horasEstudadasUltimaSemana,
+  })
   res.json(projecao)
 }
 

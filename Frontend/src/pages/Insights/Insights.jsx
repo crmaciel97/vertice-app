@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { insightsApi } from '../../services/insightsApi.js'
+import { motorVerticeApi } from '../../services/motorVerticeApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import InsightsDesempenho from './InsightsDesempenho.jsx'
+import SinteseOrientador from './SinteseOrientador.jsx'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 const CATEGORIA_LABEL = { livre: 'Livre', refeicao: 'Refeição', treino: 'Treino' }
@@ -18,6 +20,8 @@ export default function Insights() {
   const [selecionados, setSelecionados] = useState([])
   const [aplicando, setAplicando] = useState(false)
   const [aplicado, setAplicado] = useState(false)
+  const [projecao, setProjecao] = useState(null)
+  const [dadosDesempenho, setDadosDesempenho] = useState(null)
 
   useEffect(() => {
     insightsApi.cronograma().then((i) => {
@@ -26,6 +30,10 @@ export default function Insights() {
       setCarregando(false)
     })
   }, [])
+
+  useEffect(() => {
+    if (concursoSelecionadoId) motorVerticeApi.projecao(concursoSelecionadoId).then(setProjecao)
+  }, [concursoSelecionadoId])
 
   function alternar(id) {
     setSelecionados((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -57,6 +65,15 @@ export default function Insights() {
           <h1 className="mt-2 font-display text-3xl font-bold">Otimização do seu estudo</h1>
         </div>
         <SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />
+      </div>
+
+      <div className="mt-6">
+        <SinteseOrientador
+          projecao={projecao}
+          materiasParaPriorizar={dadosDesempenho?.materiasParaPriorizar ?? []}
+          assuntosParados={dadosDesempenho?.assuntosParados ?? []}
+          ritmoAbaixoDoPlanejado={projecao?.ritmoAbaixoDoPlanejado ?? false}
+        />
       </div>
 
       {insight.semMeta && (
@@ -121,7 +138,7 @@ export default function Insights() {
         </div>
       )}
 
-      <InsightsDesempenho targetExamId={concursoSelecionadoId} />
+      <InsightsDesempenho targetExamId={concursoSelecionadoId} aoCarregar={setDadosDesempenho} />
     </div>
   )
 }

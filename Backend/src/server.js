@@ -27,6 +27,9 @@ import bancoDeHorasRoutes from './routes/bancoDeHoras.js'
 import redacaoRoutes from './routes/redacao.js'
 import modelosEstudoRoutes from './routes/modelosEstudo.js'
 import adminRoutes from './routes/admin.js'
+import questoesRoutes from './routes/questoes.js'
+import flashcardsRoutes from './routes/flashcards.js'
+import bizusRoutes from './routes/bizus.js'
 
 const app = express()
 
@@ -68,6 +71,9 @@ app.use('/banco-de-horas', bancoDeHorasRoutes)
 app.use('/redacao', redacaoRoutes)
 app.use('/modelos-estudo', modelosEstudoRoutes)
 app.use('/admin', adminRoutes)
+app.use('/questoes', questoesRoutes)
+app.use('/flashcards', flashcardsRoutes)
+app.use('/bizus', bizusRoutes)
 
 const porta = process.env.PORT ?? 3333
 app.listen(porta, () => {
