@@ -32,7 +32,7 @@ export default function RotaAdmin() {
     )
   }
 
-  if (!sessao) return <Navigate to="/login" replace />
+  if (!sessao) return <Navigate to="/admin/login" replace />
   if (profile && profile.role !== 'admin') return <Navigate to="/hoje" replace />
 
   return <Outlet />

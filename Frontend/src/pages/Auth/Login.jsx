@@ -4,6 +4,7 @@ import { supabase } from '../../services/supabaseClient.js'
 import AuthLayout from './AuthLayout.jsx'
 import Input from '../../components/Input.jsx'
 import GoogleButton from './GoogleButton.jsx'
+import { mensagemErroSupabase } from '../../services/erroSupabase.js'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -22,7 +23,7 @@ export default function Login() {
     setCarregando(false)
 
     if (error) {
-      setErro(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : error.message)
+      setErro(mensagemErroSupabase(error))
       return
     }
 

@@ -7,6 +7,7 @@ import LayoutApp from './components/LayoutApp.jsx'
 import Landing from './pages/Landing/Landing.jsx'
 import EmBreve from './pages/EmBreve.jsx'
 import Login from './pages/Auth/Login.jsx'
+import AdminLogin from './pages/Auth/AdminLogin.jsx'
 import Signup from './pages/Auth/Signup.jsx'
 import ForgotPassword from './pages/Auth/ForgotPassword.jsx'
 import RedefinirSenha from './pages/Auth/RedefinirSenha.jsx'
@@ -47,6 +48,7 @@ export default function App() {
         {/* Públicas */}
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/pricing" element={<EmBreve titulo="Planos" />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
