@@ -61,12 +61,15 @@ export async function buscarQuestoesReais(alvo, opcoes = {}) {
   // "Só o meu concurso" = filtra por órgão do alvo (provas antigas do próprio concurso).
   if (somenteConcurso && alvo.orgao) {
     query = query.ilike('orgao', alvo.orgao)
-  } else if (alvo.banca || alvo.nivel) {
-    // Caso geral: traz da mesma banca OU do mesmo nível (o score ordena depois).
+  } else if (alvo.orgao || alvo.banca || alvo.nivel) {
+    // Caso geral: traz do mesmo órgão, mesma banca OU mesmo nível (o score ordena depois).
+    // Valores vão entre aspas duplas porque o PostgREST usa vírgula como separador de
+    // condições no .or() — um órgão/banca com vírgula ou espaço quebraria a query sem isso.
+    const aspas = (v) => `"${String(v).replace(/"/g, '')}"`
     const ors = []
-    if (alvo.orgao) ors.push(`orgao.ilike.${alvo.orgao}`)
-    if (alvo.banca) ors.push(`banca.ilike.${alvo.banca}`)
-    if (alvo.nivel) ors.push(`nivel.eq.${normalizar(alvo.nivel)}`)
+    if (alvo.orgao) ors.push(`orgao.ilike.${aspas(alvo.orgao)}`)
+    if (alvo.banca) ors.push(`banca.ilike.${aspas(alvo.banca)}`)
+    if (alvo.nivel) ors.push(`nivel.eq.${aspas(normalizar(alvo.nivel))}`)
     if (ors.length) query = query.or(ors.join(','))
   }
 

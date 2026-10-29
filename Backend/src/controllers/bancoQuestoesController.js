@@ -53,11 +53,15 @@ export async function montarSimuladoReal(req, res) {
   if (!alvo) return res.status(404).json({ erro: 'Concurso-alvo não encontrado.' })
 
   try {
-    const questoes = await buscarQuestoesReais(alvo, {
-      limite: Math.min(Number(quantidade) || 10, 100),
+    const encontradas = await buscarQuestoesReais(alvo, {
+      // Busca com folga para compensar as que forem descartadas por falta de gabarito.
+      limite: Math.min((Number(quantidade) || 10) * 2, 200),
       somenteConcurso: somenteConcurso === true || somenteConcurso === 'true',
       disciplinas,
     })
+    // Só entram no simulado questões com gabarito (resposta_correta preenchida) — sem
+    // ele não há como corrigir. Questões reais sem gabarito ficam de fora até revisão.
+    const questoes = encontradas.filter((q) => q.resposta_correta).slice(0, Math.min(Number(quantidade) || 10, 100))
     if (questoes.length === 0) {
       return res.status(422).json({
         erro: 'Ainda não há questões reais disponíveis para este concurso. Use a geração por IA enquanto o banco é alimentado.',
