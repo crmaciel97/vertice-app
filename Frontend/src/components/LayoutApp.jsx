@@ -48,6 +48,14 @@ const GRUPOS_MENU = [
   },
 ]
 
+// Atalhos principais da barra inferior (mobile). Os demais ficam no "Menu" (drawer).
+const ITENS_BOTTOM = [
+  { path: '/hoje', label: 'Hoje', icone: 'sol' },
+  { path: '/estudar', label: 'Estudar', icone: 'play' },
+  { path: '/simulados', label: 'Simulados', icone: 'alvo' },
+  { path: '/desempenho', label: 'Desempenho', icone: 'grafico' },
+]
+
 function diasRestantesTrial(profile) {
   if (!profile?.trial_expira_em || profile.plano !== 'trial') return null
   const diff = new Date(profile.trial_expira_em) - new Date()
@@ -166,10 +174,11 @@ export default function LayoutApp() {
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate bg-obsidian/80 px-4 py-3 backdrop-blur-md md:hidden">
           <button
             onClick={() => setDrawerAberto(true)}
-            className="rounded-lg p-1.5 text-muted hover:bg-slate/40 hover:text-offwhite"
+            className="flex items-center gap-2 rounded-lg border border-slate-2 bg-graphite px-3 py-1.5 text-sm font-medium text-offwhite transition hover:border-performance-green/40"
             aria-label="Abrir menu"
           >
-            <Icone nome="menu" className="h-6 w-6" />
+            <Icone nome="menu" className="h-5 w-5" />
+            Menu
           </button>
           <Simbolo size={24} />
           <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-gradient text-xs font-bold text-obsidian">
@@ -183,13 +192,41 @@ export default function LayoutApp() {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 md:py-8">
+        {/* pb-24 no mobile: espaço para a barra inferior fixa não cobrir o conteúdo. */}
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-8 md:pt-8">
           {/* key por rota: reinicia a animação de entrada a cada navegação. */}
           <div key={location.pathname} className="animate-fade-up">
             <Outlet />
           </div>
         </main>
       </div>
+
+      {/* Barra de navegação inferior (mobile) — sempre visível, padrão de app nativo.
+          4 atalhos principais + "Menu" que abre o drawer com todas as abas. */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-slate bg-obsidian/95 backdrop-blur-md md:hidden">
+        {ITENS_BOTTOM.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={({ isActive }) =>
+              `flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium transition ${
+                isActive ? 'text-performance-green' : 'text-muted'
+              }`
+            }
+          >
+            <Icone nome={item.icone} className="h-5 w-5" />
+            {item.label}
+          </NavLink>
+        ))}
+        <button
+          onClick={() => setDrawerAberto(true)}
+          className="flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-medium text-muted transition"
+          aria-label="Abrir menu completo"
+        >
+          <Icone nome="grade" className="h-5 w-5" />
+          Menu
+        </button>
+      </nav>
     </div>
   )
 }

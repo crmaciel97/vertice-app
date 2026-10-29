@@ -2,11 +2,13 @@ import { useState } from 'react'
 import RelatorioAdmin from './RelatorioAdmin.jsx'
 import UsuariosAdmin from './UsuariosAdmin.jsx'
 import CuponsAdmin from './CuponsAdmin.jsx'
+import BancoProvasAdmin from './BancoProvasAdmin.jsx'
 
 const ABAS = [
   { valor: 'relatorio', label: 'Relatório' },
   { valor: 'usuarios', label: 'Usuários' },
   { valor: 'cupons', label: 'Cupons' },
+  { valor: 'banco', label: 'Banco de Provas' },
 ]
 
 // Área de Admin — uso exclusivo do dono da plataforma (RotaAdmin.jsx barra qualquer
@@ -35,6 +37,7 @@ export default function Admin() {
       {aba === 'relatorio' && <RelatorioAdmin />}
       {aba === 'usuarios' && <UsuariosAdmin />}
       {aba === 'cupons' && <CuponsAdmin />}
+      {aba === 'banco' && <BancoProvasAdmin />}
     </div>
   )
 }
