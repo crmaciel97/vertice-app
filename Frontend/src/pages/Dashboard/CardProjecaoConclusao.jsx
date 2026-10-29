@@ -44,9 +44,48 @@ export default function CardProjecaoConclusao({ projecao }) {
         <p className="eyebrow">PROJEÇÃO DE CONCLUSÃO DO EDITAL</p>
         <p className="mt-2 text-sm text-offwhite">Cobertura atual: {projecao.coberturaAtual}%</p>
         <p className="mt-1 text-sm text-muted">
-          {projecao.velocidadeParada
-            ? 'Você não registrou progresso nas últimas 4 semanas — sem atividade recente, não dá pra projetar uma data confiável.'
-            : 'Ainda sem dados suficientes — estude mais algumas semanas para o Vértice estimar sua data com confiança.'}
+          Para o Vértice projetar sua data de conclusão, monte sua agenda no{' '}
+          <span className="text-electric-cyan">Cronograma</span> (basta ter blocos de estudo na semana). Assim que houver um
+          plano, a projeção aparece aqui — mesmo antes de você ter semanas de histórico.
+        </p>
+      </div>
+    )
+  }
+
+  // Projeção baseada no cronograma montado, quando o aluno ainda não tem histórico de
+  // velocidade realizada. Funciona desde o primeiro dia, desde que exista um plano.
+  if (projecao.baseProjecao === 'cronograma') {
+    const status = projecao.statusPrazo ? STATUS_CONFIG[projecao.statusPrazo] : null
+    return (
+      <div className={`card ${status ? status.borda : 'border-electric-cyan/30'} ${status ? status.bg : 'bg-electric-cyan/5'}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="eyebrow">PROJEÇÃO DE CONCLUSÃO DO EDITAL</p>
+          {status && <span className={`font-mono text-[10px] font-semibold ${status.cor}`}>{status.label}</span>}
+        </div>
+        <p className="mt-3 text-sm">
+          Pelo seu <span className="text-electric-cyan">plano de estudos</span> ({projecao.coberturaAtual}% do edital já
+          coberto), a conclusão é estimada para{' '}
+          <span className="font-mono font-semibold text-offwhite">{formatarData(projecao.dataEstimadaCentral)}</span>.
+        </p>
+        {projecao.diasAteProva !== undefined && projecao.folgaDias !== undefined && (
+          <p className="mt-2 text-sm text-muted">
+            {projecao.folgaDias >= 0 ? (
+              <>
+                A prova é em <span className="text-offwhite">{projecao.diasAteProva} dias</span> — isso te daria{' '}
+                <span className="font-semibold text-performance-green">{projecao.folgaDias} dias de folga</span>.
+              </>
+            ) : (
+              <>
+                No ritmo que você planejou, a conclusão cairia{' '}
+                <span className="font-semibold text-danger">{Math.abs(projecao.folgaDias)} dias depois</span> da prova —
+                considere aumentar as horas/semana no Cronograma.
+              </>
+            )}
+          </p>
+        )}
+        <p className="mt-3 text-[11px] text-muted">
+          Estimativa baseada no seu planejamento (você ainda não tem semanas de estudo registradas). Conforme você estudar,
+          a projeção passa a usar sua velocidade real.
         </p>
       </div>
     )

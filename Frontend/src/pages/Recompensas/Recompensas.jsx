@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { rewardsApi } from '../../services/rewardsApi.js'
 import { Simbolo } from '../../components/Logo.jsx'
+import Icone from '../../components/Icone.jsx'
 
 const LABEL_MOTIVO = {
   hora_estudo: 'Hora de estudo',
@@ -12,10 +13,34 @@ const LABEL_MOTIVO = {
   ajuste_manual: 'Ajuste manual',
 }
 
-// Gamificação (seção 8.14): sistema de V-Points com saldo real — o aluno ganha pontos
-// por ações concretas (ver tabela abaixo) e gasta pra resgatar recompensas. Antes só
-// existia uma barra de progresso por regra, sem saldo acumulado nem resgate de verdade;
-// agora "quanto tenho" e "quanto custa" são números simples e diretos.
+// Cada categoria de benefício vira um ícone + emoji, para a recompensa parecer concreta
+// (o aluno "vê" a praia, o cinema, o jogo) em vez de uma linha de texto genérica.
+const CATEGORIAS = {
+  lazer: { emoji: '😌', icone: 'sol', label: 'Lazer' },
+  social: { emoji: '🍻', icone: 'presente', label: 'Social' },
+  cinema: { emoji: '🎬', icone: 'play', label: 'Cinema' },
+  praia: { emoji: '🏖️', icone: 'sol', label: 'Praia' },
+  esporte: { emoji: '⚽', icone: 'alvo', label: 'Esporte' },
+  jogo: { emoji: '🎮', icone: 'play', label: 'Game' },
+  comida: { emoji: '🍔', icone: 'presente', label: 'Comida' },
+  compra: { emoji: '🛍️', icone: 'presente', label: 'Compra' },
+  descanso: { emoji: '🛌', icone: 'sol', label: 'Descanso' },
+  viagem: { emoji: '✈️', icone: 'bussola', label: 'Viagem' },
+  outro: { emoji: '🎁', icone: 'presente', label: 'Outro' },
+}
+
+const OPCOES_CATEGORIA = Object.entries(CATEGORIAS).map(([valor, c]) => ({ valor, ...c }))
+
+// Converte um custo em V-Points numa estimativa de esforço legível ("≈ 12h de estudo"),
+// usando a taxa de hora de estudo da tabela de pontos. Torna o custo tangível.
+function esforcoEquivalente(vpointsFaltando, tabelaPontos) {
+  const porHora = tabelaPontos?.hora_estudo || 10
+  const horas = vpointsFaltando / porHora
+  if (horas <= 0) return null
+  if (horas < 1) return `${Math.ceil(horas * 60)} min de estudo`
+  return `~${Math.round(horas)}h de estudo`
+}
+
 export default function Recompensas() {
   const [dados, setDados] = useState(null)
   const [extrato, setExtrato] = useState(null)
@@ -24,7 +49,8 @@ export default function Recompensas() {
   const [criando, setCriando] = useState(false)
   const [resgatando, setResgatando] = useState(null)
   const [erro, setErro] = useState(null)
-  const [form, setForm] = useState({ nome: '', custoVpoints: '' })
+  const [celebrar, setCelebrar] = useState(null)
+  const [form, setForm] = useState({ nome: '', custoVpoints: '', categoria: 'lazer' })
 
   useEffect(() => {
     rewardsApi.listar().then((d) => {
@@ -41,9 +67,13 @@ export default function Recompensas() {
   async function criar(e) {
     e.preventDefault()
     if (!form.nome.trim() || !form.custoVpoints) return
-    const nova = await rewardsApi.criar({ nome: form.nome, custoVpoints: Number(form.custoVpoints) })
+    const nova = await rewardsApi.criar({
+      nome: form.nome,
+      custoVpoints: Number(form.custoVpoints),
+      categoria: form.categoria,
+    })
     setDados((d) => ({ ...d, recompensas: [...d.recompensas, nova].sort((a, b) => a.custo_vpoints - b.custo_vpoints) }))
-    setForm({ nome: '', custoVpoints: '' })
+    setForm({ nome: '', custoVpoints: '', categoria: 'lazer' })
     setCriando(false)
   }
 
@@ -58,6 +88,8 @@ export default function Recompensas() {
     try {
       const { novoSaldo } = await rewardsApi.resgatar(reward.id)
       setDados((d) => ({ ...d, saldo: novoSaldo, totalResgates: d.totalResgates + 1 }))
+      setCelebrar(reward)
+      setTimeout(() => setCelebrar(null), 2600)
     } catch (err) {
       setErro(err.message)
     } finally {
@@ -76,21 +108,28 @@ export default function Recompensas() {
   return (
     <div className="mx-auto max-w-2xl">
       <p className="eyebrow">RECOMPENSAS</p>
-      <h1 className="mt-2 font-display text-3xl font-bold">Suas recompensas</h1>
+      <h1 className="mt-2 font-display text-3xl font-bold">
+        Estude. Conquiste. <span className="text-gradient">Aproveite sem culpa.</span>
+      </h1>
+      <p className="mt-2 text-sm text-muted">
+        Cada hora de estudo, questão e simulado vira esforço acumulado. Use esse esforço para liberar o que você ama fazer —
+        quando você merece de verdade.
+      </p>
 
-      <div className="card mt-6 border-performance-green/30 bg-performance-green/5 text-center">
-        <p className="eyebrow justify-center flex">SEU SALDO</p>
+      {/* Saldo de esforço */}
+      <div className="card mt-6 border-performance-green/30 bg-performance-green/5 text-center ring-glow">
+        <p className="eyebrow justify-center flex">SEU ESFORÇO ACUMULADO</p>
         <p className="mt-2 font-mono text-5xl font-bold text-performance-green">{dados.saldo}</p>
-        <p className="mt-1 text-sm text-muted">V-Points · {dados.totalResgates} resgate(s) já feito(s)</p>
+        <p className="mt-1 text-sm text-muted">V-Points · {dados.totalResgates} benefício(s) já liberado(s)</p>
         <button onClick={abrirExtrato} className="mt-3 text-xs text-electric-cyan hover:underline">
-          Ver extrato
+          Ver de onde vieram meus pontos
         </button>
       </div>
 
       {mostrarExtrato && (
         <div className="card mt-4 border-slate-2">
           <div className="flex items-center justify-between">
-            <p className="eyebrow">EXTRATO DE PONTOS</p>
+            <p className="eyebrow">EXTRATO DE ESFORÇO</p>
             <button onClick={() => setMostrarExtrato(false)} className="text-xs text-muted hover:text-offwhite">
               Fechar
             </button>
@@ -118,7 +157,7 @@ export default function Recompensas() {
       )}
 
       <div className="card mt-4 border-slate-2">
-        <p className="eyebrow">COMO GANHAR PONTOS</p>
+        <p className="eyebrow">COMO ACUMULAR ESFORÇO</p>
         <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-muted sm:grid-cols-3">
           <span>Hora de estudo: <span className="text-offwhite">+{dados.tabelaPontos.hora_estudo}/h</span></span>
           <span>Questão certa: <span className="text-offwhite">+{dados.tabelaPontos.questao_certa}</span></span>
@@ -132,29 +171,53 @@ export default function Recompensas() {
 
       <div className="mt-6 space-y-3">
         {dados.recompensas.map((r) => {
+          const cat = CATEGORIAS[r.categoria] ?? CATEGORIAS.outro
           const podeResgatar = dados.saldo >= r.custo_vpoints
+          const faltam = Math.max(0, r.custo_vpoints - dados.saldo)
+          const progresso = Math.min(100, Math.round((dados.saldo / r.custo_vpoints) * 100))
+          const esforco = esforcoEquivalente(faltam, dados.tabelaPontos)
           return (
-            <div key={r.id} className="card border-slate-2">
-              <div className="flex items-center justify-between">
-                <p className="font-display font-semibold">{r.nome}</p>
+            <div
+              key={r.id}
+              className={`card border-slate-2 transition-all ${podeResgatar ? 'border-performance-green/40 ring-glow' : ''}`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl border border-slate-2 bg-obsidian/60 text-xl">
+                    {cat.emoji}
+                  </span>
+                  <div>
+                    <p className="font-display font-semibold leading-tight">{r.nome}</p>
+                    <span className="mt-0.5 inline-block font-mono text-[10px] uppercase tracking-wide text-muted">
+                      {cat.label}
+                    </span>
+                  </div>
+                </div>
                 <span className="font-mono text-sm text-performance-green">{r.custo_vpoints} VP</span>
               </div>
 
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate">
                 <div
-                  className="h-full bg-performance-green transition-all"
-                  style={{ width: `${Math.min(100, Math.round((dados.saldo / r.custo_vpoints) * 100))}%` }}
+                  className={`h-full transition-all ${podeResgatar ? 'bg-performance-green' : 'bg-electric-cyan'}`}
+                  style={{ width: `${progresso}%` }}
                 />
               </div>
 
               <div className="mt-3 flex items-center justify-between">
-                <button
-                  onClick={() => resgatar(r)}
-                  disabled={!podeResgatar || resgatando === r.id}
-                  className="btn-primary px-4 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {resgatando === r.id ? 'Resgatando...' : podeResgatar ? 'Resgatar' : `Faltam ${r.custo_vpoints - dados.saldo} VP`}
-                </button>
+                {podeResgatar ? (
+                  <button
+                    onClick={() => resgatar(r)}
+                    disabled={resgatando === r.id}
+                    className="btn-primary px-4 py-1.5 text-xs disabled:opacity-40"
+                  >
+                    {resgatando === r.id ? 'Liberando...' : '🎉 Liberar benefício'}
+                  </button>
+                ) : (
+                  <p className="text-xs text-muted">
+                    Faltam <span className="font-mono text-offwhite">{faltam} VP</span>
+                    {esforco && <span className="text-muted"> ≈ {esforco}</span>}
+                  </p>
+                )}
                 <button onClick={() => remover(r.id)} className="text-xs text-muted hover:text-danger">
                   remover
                 </button>
@@ -166,35 +229,75 @@ export default function Recompensas() {
 
       {criando ? (
         <form onSubmit={criar} className="card mt-6 border-slate-2">
-          <p className="eyebrow">NOVA RECOMPENSA</p>
+          <p className="eyebrow">NOVO BENEFÍCIO</p>
+          <p className="mt-1 text-xs text-muted">O que você quer liberar quando merecer? Defina o esforço necessário.</p>
+
           <div className="mt-3 grid gap-3">
             <input
               value={form.nome}
               onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))}
-              placeholder="Ex: 1 episódio de série"
-              className="rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite placeholder:text-muted"
+              placeholder="Ex: Ir à praia no domingo"
+              className="rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite placeholder:text-muted focus:border-performance-green/50 focus:outline-none"
             />
+
+            <div className="flex flex-wrap gap-1.5">
+              {OPCOES_CATEGORIA.map((c) => (
+                <button
+                  type="button"
+                  key={c.valor}
+                  onClick={() => setForm((f) => ({ ...f, categoria: c.valor }))}
+                  className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                    form.categoria === c.valor
+                      ? 'border-performance-green/50 bg-performance-green/10 text-performance-green'
+                      : 'border-slate-2 text-muted hover:text-offwhite'
+                  }`}
+                >
+                  {c.emoji} {c.label}
+                </button>
+              ))}
+            </div>
+
             <input
               type="number"
+              min="1"
               value={form.custoVpoints}
               onChange={(e) => setForm((f) => ({ ...f, custoVpoints: e.target.value }))}
-              placeholder="Custo em V-Points"
-              className="rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite placeholder:text-muted"
+              placeholder="Esforço necessário (V-Points)"
+              className="rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite placeholder:text-muted focus:border-performance-green/50 focus:outline-none"
             />
+            {form.custoVpoints > 0 && (
+              <p className="text-xs text-muted">
+                ≈ {esforcoEquivalente(Number(form.custoVpoints), dados.tabelaPontos)} para liberar.
+              </p>
+            )}
           </div>
+
           <div className="mt-4 flex justify-end gap-3">
             <button type="button" onClick={() => setCriando(false)} className="text-sm text-muted hover:text-offwhite">
               Cancelar
             </button>
             <button type="submit" className="btn-primary">
-              Criar recompensa
+              Criar benefício
             </button>
           </div>
         </form>
       ) : (
         <button onClick={() => setCriando(true)} className="btn-primary mt-6 w-full">
-          + Criar recompensa
+          <Icone nome="presente" className="h-4 w-4" /> Criar um benefício
         </button>
+      )}
+
+      {/* Celebração ao liberar */}
+      {celebrar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setCelebrar(null)}>
+          <div className="absolute inset-0 animate-fade-in bg-obsidian/80 backdrop-blur-sm" />
+          <div className="card relative animate-fade-up border-performance-green/40 text-center ring-glow">
+            <div className="text-5xl">{(CATEGORIAS[celebrar.categoria] ?? CATEGORIAS.outro).emoji}</div>
+            <p className="mt-3 font-display text-xl font-bold text-performance-green">Benefício liberado!</p>
+            <p className="mt-1 text-sm text-offwhite">{celebrar.nome}</p>
+            <p className="mt-2 text-xs text-muted">Você estudou por isso. Aproveite sem culpa. 💚</p>
+          </div>
+        </div>
       )}
     </div>
   )

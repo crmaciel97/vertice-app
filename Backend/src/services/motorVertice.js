@@ -171,16 +171,49 @@ export function calcularProjecaoConclusao({
 
   if (pontosRestantes === 0) return { concluido: true, coberturaAtual: 100 }
 
-  const semanasComDado = (pontosGanhosUltimas4Semanas ?? []).filter((p) => p > 0).length
-  if (semanasComDado === 0) {
-    return { semDadosSuficientes: true, coberturaAtual, pontosRestantes }
-  }
+  // Projeção baseada no PLANO (cronograma montado), calculada sempre que der — serve
+  // tanto como complemento quando há velocidade real, quanto como projeção PRINCIPAL
+  // quando o aluno ainda não tem histórico de velocidade (pedido do usuário: a projeção
+  // deve funcionar independentemente do quanto ele já estudou, exceto edital vazio).
+  const projecaoCronograma = calcularProjecaoPeloCronograma({
+    pontosRestantes,
+    horasSemanaisNoCronograma,
+    pontosPorHoraEstudada,
+    dataProva,
+  })
 
-  // Média móvel simples das últimas 4 semanas (zeros contam — uma semana parada é sinal
-  // real de queda de ritmo, não deve ser descartada da média).
-  const velocidadeSemanal = pontosGanhosUltimas4Semanas.reduce((a, b) => a + b, 0) / pontosGanhosUltimas4Semanas.length
-  if (velocidadeSemanal <= 0) {
-    return { semDadosSuficientes: true, coberturaAtual, pontosRestantes, velocidadeParada: true }
+  const semanasComDado = (pontosGanhosUltimas4Semanas ?? []).filter((p) => p > 0).length
+  const velocidadeSemanal =
+    (pontosGanhosUltimas4Semanas ?? []).reduce((a, b) => a + b, 0) / ((pontosGanhosUltimas4Semanas ?? []).length || 1)
+
+  // Sem velocidade realizada (aluno novo, ou parou nas últimas 4 semanas): em vez de
+  // desistir, projeta pelo cronograma montado, se houver. Só cai no "sem dados" quando
+  // também não há plano de horas — aí realmente não há base nenhuma pra estimar.
+  if (semanasComDado === 0 || velocidadeSemanal <= 0) {
+    if (projecaoCronograma && !projecaoCronograma.semHorasAlocadas) {
+      return {
+        coberturaAtual,
+        pontosRestantes,
+        baseProjecao: 'cronograma', // sinaliza ao front que a projeção principal vem do plano
+        dataMin: projecaoCronograma.dataEstimada,
+        dataMax: projecaoCronograma.dataEstimada,
+        dataEstimadaCentral: projecaoCronograma.dataEstimada,
+        diasAteProva: projecaoCronograma.diasAteProva,
+        folgaDias: projecaoCronograma.folgaDias,
+        statusPrazo: projecaoCronograma.statusPrazo,
+        velocidadeParada: velocidadeSemanal <= 0 && semanasComDado > 0,
+        semHistoricoRealizado: true,
+        projecaoPeloCronograma: projecaoCronograma,
+      }
+    }
+    // Nem histórico, nem cronograma: sem base pra projetar. Orienta o próximo passo.
+    return {
+      semDadosSuficientes: true,
+      coberturaAtual,
+      pontosRestantes,
+      velocidadeParada: velocidadeSemanal <= 0 && semanasComDado > 0,
+      semCronograma: true,
+    }
   }
 
   const semanasRestantes = pontosRestantes / velocidadeSemanal
@@ -247,33 +280,50 @@ export function calcularProjecaoConclusao({
   // convertidas em pontos/semana pela produtividade histórica do próprio aluno
   // (pontosPorHoraEstudada). Responde exatamente "dado meu plano de estudo montado,
   // quando eu termino o edital" — em vez de só "no ritmo atual".
-  if (horasSemanaisNoCronograma !== undefined && pontosPorHoraEstudada && pontosPorHoraEstudada > 0) {
-    const velocidadeSemanalPlanejada = horasSemanaisNoCronograma * pontosPorHoraEstudada
-    if (velocidadeSemanalPlanejada > 0) {
-      const semanasRestantesPlanejado = pontosRestantes / velocidadeSemanalPlanejada
-      const diasEstimadosPlanejado = Math.round(semanasRestantesPlanejado * 7)
-      const dataEstimadaPlanejado = new Date(hoje.getTime() + diasEstimadosPlanejado * MS_POR_DIA)
-
-      resultado.projecaoPeloCronograma = {
-        horasSemanaisNoCronograma: Math.round(horasSemanaisNoCronograma * 10) / 10,
-        dataEstimada: dataEstimadaPlanejado.toISOString().slice(0, 10),
-        diasEstimados: diasEstimadosPlanejado,
-      }
-
-      if (dataProva) {
-        const diasAteProva = Math.round((new Date(`${dataProva}T00:00:00`) - hoje) / MS_POR_DIA)
-        const folgaDiasPlanejado = diasAteProva - diasEstimadosPlanejado
-        resultado.projecaoPeloCronograma.folgaDias = folgaDiasPlanejado
-        resultado.projecaoPeloCronograma.vaiDarTempo = folgaDiasPlanejado >= 0
-      }
-    } else {
-      resultado.projecaoPeloCronograma = { semHorasAlocadas: true }
-    }
-  } else if (horasSemanaisNoCronograma === 0) {
-    resultado.projecaoPeloCronograma = { semHorasAlocadas: true }
+  if (projecaoCronograma) {
+    resultado.projecaoPeloCronograma = projecaoCronograma
   }
 
   return resultado
+}
+
+// Projeção pela agenda montada no Cronograma (availability_blocks categoria='estudo'),
+// convertendo horas/semana planejadas em pontos/semana pela produtividade histórica do
+// aluno. Isolada em função própria para servir também como projeção principal quando
+// não há velocidade realizada. Retorna null quando não há como estimar (sem horas e
+// sem produtividade conhecida) ou { semHorasAlocadas:true } quando o cronograma existe
+// mas está sem blocos de estudo.
+function calcularProjecaoPeloCronograma({ pontosRestantes, horasSemanaisNoCronograma, pontosPorHoraEstudada, dataProva }) {
+  if (horasSemanaisNoCronograma === 0) return { semHorasAlocadas: true }
+  if (horasSemanaisNoCronograma === undefined || !pontosPorHoraEstudada || pontosPorHoraEstudada <= 0) return null
+
+  const velocidadeSemanalPlanejada = horasSemanaisNoCronograma * pontosPorHoraEstudada
+  if (velocidadeSemanalPlanejada <= 0) return { semHorasAlocadas: true }
+
+  const hoje = new Date()
+  const semanasRestantesPlanejado = pontosRestantes / velocidadeSemanalPlanejada
+  const diasEstimadosPlanejado = Math.round(semanasRestantesPlanejado * 7)
+  const dataEstimadaPlanejado = new Date(hoje.getTime() + diasEstimadosPlanejado * MS_POR_DIA)
+
+  const projecao = {
+    horasSemanaisNoCronograma: Math.round(horasSemanaisNoCronograma * 10) / 10,
+    dataEstimada: dataEstimadaPlanejado.toISOString().slice(0, 10),
+    diasEstimados: diasEstimadosPlanejado,
+  }
+
+  if (dataProva) {
+    const diasAteProva = Math.round((new Date(`${dataProva}T00:00:00`) - hoje) / MS_POR_DIA)
+    const folgaDiasPlanejado = diasAteProva - diasEstimadosPlanejado
+    projecao.diasAteProva = diasAteProva
+    projecao.folgaDias = folgaDiasPlanejado
+    projecao.vaiDarTempo = folgaDiasPlanejado >= 0
+    if (diasAteProva <= 0) projecao.statusPrazo = 'prova_chegou'
+    else if (folgaDiasPlanejado >= 14) projecao.statusPrazo = 'confortavel'
+    else if (folgaDiasPlanejado >= 0) projecao.statusPrazo = 'apertado'
+    else projecao.statusPrazo = 'nao_vai_dar_tempo'
+  }
+
+  return projecao
 }
 
 // Vértice Score (seção 8.12): índice interno de organização do estudo (0-100), NUNCA
