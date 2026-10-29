@@ -42,7 +42,9 @@ const origensPermitidas = (process.env.FRONTEND_URL ?? 'http://localhost:5173')
   .filter(Boolean)
 
 app.use(cors({ origin: origensPermitidas }))
-app.use(express.json())
+// Limite de corpo: editais/redações chegam como texto extraído (não o arquivo
+// bruto, que vai por multipart), então 2 MB cobre com folga e evita payloads abusivos.
+app.use(express.json({ limit: '2mb' }))
 
 // Rotas por módulo — cada nova fase do build adiciona seu próprio arquivo em src/routes/.
 app.use('/saude', saudeRoutes)
@@ -74,6 +76,20 @@ app.use('/admin', adminRoutes)
 app.use('/questoes', questoesRoutes)
 app.use('/flashcards', flashcardsRoutes)
 app.use('/bizus', bizusRoutes)
+
+// 404 em JSON para qualquer rota não registrada (antes caía no HTML padrão do Express).
+app.use((req, res) => {
+  res.status(404).json({ erro: 'Rota não encontrada.' })
+})
+
+// Tratador de erros global: garante que qualquer exceção não capturada vire um JSON
+// 500 limpo em vez de vazar stack trace ou derrubar a conexão sem resposta.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error('[vertice-backend] erro não tratado:', err)
+  if (res.headersSent) return
+  res.status(err.status || 500).json({ erro: 'Erro interno no servidor.' })
+})
 
 const porta = process.env.PORT ?? 3333
 app.listen(porta, () => {

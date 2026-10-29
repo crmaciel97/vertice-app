@@ -7,4 +7,17 @@ export default defineConfig({
   server: {
     port: 5173,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Separa as libs pesadas em chunks próprios, cacheáveis entre deploys.
+        // Evita o aviso de "chunk > 500 kB" e melhora o cache do navegador.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          charts: ['recharts'],
+          supabase: ['@supabase/supabase-js'],
+        },
+      },
+    },
+  },
 })
