@@ -4,6 +4,7 @@ import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
+import CabecalhoPagina from '../../components/CabecalhoPagina.jsx'
 import GerarFlashcardsForm from './GerarFlashcardsForm.jsx'
 import CardRevisao from './CardRevisao.jsx'
 
@@ -116,13 +117,13 @@ export default function Flashcards() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="eyebrow">FLASHCARDS</p>
-          <h1 className="mt-2 font-display text-3xl font-bold">Revisão ativa com IA</h1>
-        </div>
-        <SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />
-      </div>
+      <CabecalhoPagina
+        eyebrow="FLASHCARDS"
+        titulo="Revisão ativa"
+        destaque="com IA"
+        subtitulo="Repetição espaçada (SM-2): cada card volta no momento certo para fixar de verdade."
+        acoes={<SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />}
+      />
 
       {dados?.paraRevisarHoje.length > 0 && (
         <div className="card mt-6 border-performance-green/30 bg-performance-green/5">
