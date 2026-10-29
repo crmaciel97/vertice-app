@@ -5,6 +5,7 @@ import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
+import CabecalhoPagina from '../../components/CabecalhoPagina.jsx'
 import NovoSimuladoForm from './NovoSimuladoForm.jsx'
 import GraficoEvolucao from './GraficoEvolucao.jsx'
 import SimuladoGerarForm from '../SimuladosNovo/SimuladoGerarForm.jsx'
@@ -107,16 +108,18 @@ export default function Simulados() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="eyebrow">SIMULADOS</p>
-          <h1 className="mt-2 font-display text-3xl font-bold">Simulados</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />
-          {simulados.length > 0 && <NovoSimuladoForm concursoId={concursoSelecionadoId} aoCriar={aoCriar} />}
-        </div>
-      </div>
+      <CabecalhoPagina
+        eyebrow="SIMULADOS"
+        titulo="Treine com"
+        destaque="provas reais"
+        subtitulo="Monte simulados com questões de provas anteriores do seu concurso e de bancas similares — ou gere questões de treino por IA."
+        acoes={
+          <>
+            <SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />
+            {simulados.length > 0 && <NovoSimuladoForm concursoId={concursoSelecionadoId} aoCriar={aoCriar} />}
+          </>
+        }
+      />
 
       <div className="mt-6">
         <SimuladoGerarForm concursoId={concursoSelecionadoId} aoGerar={setSimuladoEmExecucao} />

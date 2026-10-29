@@ -16,6 +16,7 @@ export async function listarRecompensas(req, res) {
       user_id: req.usuario.id,
       nome: r.nome,
       custo_vpoints: r.custoVpoints,
+      categoria: r.categoria ?? 'outro',
       eh_modelo: true,
     }))
     const { data: criadas, error } = await supabaseAdmin.from('rewards').insert(linhas).select()
@@ -51,12 +52,18 @@ export async function listarExtrato(req, res) {
 }
 
 export async function criarRecompensa(req, res) {
-  const { nome, custoVpoints } = req.body
+  const { nome, custoVpoints, categoria, descricao } = req.body
   if (!nome || !custoVpoints) return res.status(400).json({ erro: 'nome e custoVpoints são obrigatórios.' })
 
   const { data, error } = await supabaseAdmin
     .from('rewards')
-    .insert({ user_id: req.usuario.id, nome, custo_vpoints: custoVpoints })
+    .insert({
+      user_id: req.usuario.id,
+      nome,
+      custo_vpoints: custoVpoints,
+      categoria: categoria ?? 'outro',
+      descricao: descricao ?? null,
+    })
     .select()
     .single()
 

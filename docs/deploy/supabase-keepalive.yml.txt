@@ -1,0 +1,44 @@
+# Mantém o projeto Supabase ativo.
+#
+# O plano free do Supabase PAUSA o projeto após ~7 dias sem atividade, e um
+# projeto pausado faz o login falhar com "Failed to fetch" (o host para de
+# resolver no DNS). Este workflow toca o banco a cada 2 dias, bem dentro da
+# janela, então o projeto nunca hiberna.
+#
+# Como funciona: faz uma consulta mínima (1 linha) na tabela `profiles` via
+# API REST, usando a chave anônima (pública, pode ficar no repositório via
+# Secret). Não usa a service_role.
+#
+# Configuração necessária (uma vez), em Settings > Secrets and variables >
+# Actions do repositório no GitHub:
+#   - SUPABASE_URL        => https://irjxkakjzioujuujggbm.supabase.co
+#   - SUPABASE_ANON_KEY   => a anon key JWT (eyJ...)
+
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # A cada 2 dias, 12:00 UTC (09:00 em Brasília). Cron do GitHub é em UTC.
+    - cron: "0 12 */2 * *"
+  workflow_dispatch: {} # permite rodar manualmente pelo botão "Run workflow"
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pingar o Supabase (consulta mínima)
+        run: |
+          set -euo pipefail
+          CODE=$(curl -s -o /tmp/resp.txt -w "%{http_code}" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/profiles?select=id&limit=1")
+          echo "HTTP $CODE"
+          cat /tmp/resp.txt
+          # 200 = ok. 401/404 também provam que o projeto está ACORDADO
+          # (um projeto pausado nem resolve o DNS, então o curl falharia antes).
+          if [ "$CODE" = "000" ]; then
+            echo "::error::Sem resposta do Supabase (possível pausa ou DNS)."
+            exit 1
+          fi
+          echo "Supabase respondeu — projeto ativo."

@@ -29,6 +29,31 @@
     @apply rounded-2xl border border-slate bg-graphite p-6 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.6)];
   }
 
+  /* Cartão interativo: leve elevação e borda que acende no hover. */
+  .card-hover {
+    @apply card transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-2 hover:shadow-[0_20px_45px_-20px_rgba(0,0,0,0.75)];
+  }
+
+  /* Superfície de vidro: usada em headers/overlays sobre o fundo com glow. */
+  .glass {
+    @apply border border-white/5 bg-graphite/60 backdrop-blur-md;
+  }
+
+  /* Texto com o gradiente da marca (títulos de destaque). */
+  .text-gradient {
+    @apply bg-brand-gradient bg-clip-text text-transparent;
+  }
+
+  /* Contorno que acende em verde (foco/realce tecnológico). */
+  .ring-glow {
+    @apply ring-1 ring-performance-green/30 shadow-[0_0_24px_-6px_rgba(182,245,0,0.35)];
+  }
+
+  /* Pílula/etiqueta monoespaçada. */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-slate-2 bg-obsidian/60 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-muted;
+  }
+
   .eyebrow {
     @apply font-mono text-xs tracking-wide text-performance-green;
   }

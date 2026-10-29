@@ -11,19 +11,10 @@ import { calcularProgressoEdital } from '../../utils/progresso.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
+import CartaoKPI from '../../components/CartaoKPI.jsx'
 import CardBancoDeHoras from './CardBancoDeHoras.jsx'
 import CardProjecaoConclusao from './CardProjecaoConclusao.jsx'
 import CardContagemQuestoes from './CardContagemQuestoes.jsx'
-
-function CardMetrica({ eyebrow, valor, legenda, cor = 'text-offwhite' }) {
-  return (
-    <div className="card border-slate-2">
-      <p className="eyebrow">{eyebrow}</p>
-      <p className={`mt-2 font-mono text-3xl font-bold ${cor}`}>{valor}</p>
-      {legenda && <p className="mt-1 text-xs text-muted">{legenda}</p>}
-    </div>
-  )
-}
 
 // Painel de visão geral: reúne cobertura do edital, Vértice Score (índice interno de
 // organização do estudo — nunca "chance de aprovação"), projeção de conclusão do
@@ -155,23 +146,26 @@ export default function Dashboard() {
       )}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <CardMetrica
+        <CartaoKPI
           eyebrow="COBERTURA DO EDITAL"
+          icone="documento"
+          acento="verde"
           valor={materias.length > 0 ? `${progresso.percentual}%` : '—'}
           legenda={materias.length > 0 ? `${progresso.itensConsolidados}/${progresso.itensTotal} consolidados` : 'Edital vazio'}
-          cor="text-performance-green"
         />
-        <CardMetrica
+        <CartaoKPI
           eyebrow="MÉDIA EM SIMULADOS"
+          icone="alvo"
+          acento="ciano"
           valor={mediaSimulados !== null ? `${mediaSimulados}%` : '—'}
           legenda={simulados.length > 0 ? `${simulados.length} registrados` : 'Nenhum registrado'}
-          cor="text-electric-cyan"
         />
-        <CardMetrica
+        <CartaoKPI
           eyebrow="PRÓXIMA PROVA"
+          icone="bandeira"
+          acento="ambar"
           valor={diasAteProva !== null ? `${diasAteProva}d` : '—'}
           legenda={proximaProva?.nome_prova ?? 'Nenhuma cadastrada'}
-          cor="text-amber"
         />
         <CardContagemQuestoes contagem={contagemQuestoes} />
       </div>
@@ -181,15 +175,15 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <Link to="/edital" className="card border-slate-2 transition hover:border-slate-2">
+        <Link to="/edital" className="card-hover">
           <p className="font-display font-semibold">Editar edital →</p>
           <p className="mt-1 text-sm text-muted">Adicione matérias e marque seu checklist de Teoria/Questões/Revisão.</p>
         </Link>
-        <Link to="/simulados" className="card border-slate-2 transition hover:border-slate-2">
+        <Link to="/simulados" className="card-hover">
           <p className="font-display font-semibold">Registrar simulado →</p>
           <p className="mt-1 text-sm text-muted">Lance o resultado do último simulado que você fez.</p>
         </Link>
-        <Link to="/calendario-provas" className="card border-slate-2 transition hover:border-slate-2">
+        <Link to="/calendario-provas" className="card-hover">
           <p className="font-display font-semibold">Calendário de provas →</p>
           <p className="mt-1 text-sm text-muted">Acompanhe o checklist de inscrição da sua próxima prova.</p>
         </Link>

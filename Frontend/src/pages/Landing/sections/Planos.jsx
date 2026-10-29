@@ -62,7 +62,11 @@ export default function Planos() {
           {PLANOS.map((p) => (
             <div
               key={p.nome}
-              className={`card flex flex-col ${p.destaque ? 'border-performance-green shadow-[0_0_0_1px_rgba(182,245,0,0.3)]' : ''}`}
+              className={`flex flex-col ${
+                p.destaque
+                  ? 'card border-performance-green ring-glow md:-translate-y-2'
+                  : 'card-hover'
+              }`}
             >
               {p.destaque && (
                 <span className="mb-3 w-fit rounded-full bg-performance-green/10 px-3 py-1 font-mono text-[11px] text-performance-green">
