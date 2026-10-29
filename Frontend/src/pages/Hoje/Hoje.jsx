@@ -156,7 +156,7 @@ export default function Hoje() {
               <button
                 key={c.item.id}
                 onClick={() => iniciarSessao(c)}
-                className="flex w-full items-center justify-between rounded-lg border border-slate-2 px-4 py-3 text-left transition hover:border-slate-2"
+                className="flex w-full items-center justify-between rounded-lg border border-slate-2 px-4 py-3 text-left transition hover:border-performance-green/40 hover:bg-slate/30"
               >
                 <div>
                   <p className="text-sm font-medium">{c.item.assunto}</p>
