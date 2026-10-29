@@ -21,7 +21,7 @@ export default function Modulos() {
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {MODULOS.map((m) => (
-            <div key={m.nome} className="card transition hover:border-slate-2">
+            <div key={m.nome} className="card-hover">
               <span className="text-2xl">{m.icone}</span>
               <h3 className="mt-4 font-display font-semibold">{m.nome}</h3>
               <p className="mt-2 text-sm text-muted">{m.desc}</p>
