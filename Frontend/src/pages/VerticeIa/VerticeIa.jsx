@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import ReactMarkdown from 'react-markdown'
+import RespostaIA from './RespostaIA.jsx'
 import { verticeIaApi } from '../../services/verticeIaApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
@@ -139,9 +139,7 @@ export default function VerticeIa() {
                   <div key={h.id ?? i} className="space-y-2">
                     <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-slate px-4 py-2.5 text-sm">{h.pergunta}</div>
                     <div className="max-w-[90%] rounded-2xl rounded-tl-sm border border-slate-2 bg-graphite px-4 py-3 text-sm">
-                      <div className="prose-vertice">
-                        <ReactMarkdown>{h.resposta}</ReactMarkdown>
-                      </div>
+                      <RespostaIA texto={h.resposta} />
                       <div className="mt-3 flex gap-3 border-t border-slate pt-2">
                         <button onClick={() => setInteracaoParaErro(h)} className="text-xs text-electric-cyan hover:underline">
                           + Adicionar ao Caderno de Erros
