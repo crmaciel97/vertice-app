@@ -1,53 +1,8 @@
 import { Link } from 'react-router-dom'
+import { PLANOS, formatarReais } from '../../../data/planos.js'
 
-const PLANOS = [
-  {
-    nome: 'Essencial',
-    preco: '39,90',
-    destaque: false,
-    recursos: [
-      '1 concurso ativo',
-      'Agenda + Ciclo Inteligente',
-      'Cronômetro de sessão',
-      'Edital em checklist',
-      'Metas e revisões',
-      'Dashboard básico',
-      'Gamificação (V-Points)',
-      'Use sua própria chave de IA (BYOK)',
-    ],
-  },
-  {
-    nome: 'Performance',
-    preco: '69,90',
-    destaque: true,
-    recursos: [
-      'Até 3 concursos',
-      'Extração de edital por IA',
-      'Analytics avançado',
-      'Caderno de Erros',
-      'Tutor IA de questões',
-      'Simulados adaptativos',
-      'Projeções e insights',
-      'Integração com Google Calendar',
-    ],
-  },
-  {
-    nome: 'Elite',
-    preco: '119,90',
-    destaque: false,
-    recursos: [
-      'Concursos ilimitados',
-      'Tudo do Performance',
-      'Simulados sob uso justo',
-      'Análises por banca/assunto',
-      'Cenários "e se?"',
-      'Relatório semanal executivo',
-      'Exportação de dados',
-      'Atendimento prioritário',
-    ],
-  },
-]
-
+// Seção de Planos da landing. Usa a fonte única de planos (data/planos.js), a mesma
+// da página /pricing, para preços e recursos nunca divergirem entre as duas telas.
 export default function Planos() {
   return (
     <section id="planos" className="border-t border-slate px-6 py-24">
@@ -61,11 +16,9 @@ export default function Planos() {
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {PLANOS.map((p) => (
             <div
-              key={p.nome}
+              key={p.id}
               className={`flex flex-col ${
-                p.destaque
-                  ? 'card border-performance-green ring-glow md:-translate-y-2'
-                  : 'card-hover'
+                p.destaque ? 'card border-performance-green ring-glow md:-translate-y-2' : 'card-hover'
               }`}
             >
               {p.destaque && (
@@ -75,7 +28,7 @@ export default function Planos() {
               )}
               <h3 className="font-display text-xl font-bold">{p.nome}</h3>
               <p className="mt-2 whitespace-nowrap">
-                <span className="font-display text-2xl font-extrabold sm:text-3xl">R$ {p.preco}</span>
+                <span className="font-display text-2xl font-extrabold sm:text-3xl">R$ {formatarReais(p.precoMensal)}</span>
                 <span className="text-sm text-muted">/mês</span>
               </p>
               <ul className="mt-6 flex-1 space-y-2.5">
@@ -91,6 +44,12 @@ export default function Planos() {
               </Link>
             </div>
           ))}
+        </div>
+
+        <div className="mt-8 text-center">
+          <Link to="/pricing" className="text-sm text-electric-cyan hover:underline">
+            Ver comparação completa e perguntas frequentes →
+          </Link>
         </div>
       </div>
     </section>
