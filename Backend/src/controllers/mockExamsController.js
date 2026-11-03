@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
+import { calcularRanking } from '../services/rankingSimulados.js'
 
 // Simulados: registro manual de nota/acertos (equivalente à aba EVOLUÇÃO SIMULADOS da
 // planilha). O sistema só calcula percentuais e a série de evolução — não gera
@@ -73,4 +74,17 @@ export async function removerSimulado(req, res) {
 
   if (error) return res.status(500).json({ erro: error.message })
   res.status(204).send()
+}
+
+
+// GET /mock-exams/ranking?targetExamId=... — ranking entre usuários do mesmo concurso.
+export async function obterRanking(req, res) {
+  const { targetExamId } = req.query
+  if (!targetExamId) return res.status(400).json({ erro: 'targetExamId é obrigatório.' })
+  try {
+    const dados = await calcularRanking(targetExamId, req.usuario.id)
+    res.json(dados)
+  } catch (e) {
+    res.status(500).json({ erro: e.message })
+  }
 }

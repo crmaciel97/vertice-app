@@ -1,13 +1,26 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { simuladosIaApi } from '../../services/simuladosIaApi.js'
 
 const LETRAS = ['a', 'b', 'c', 'd', 'e']
+
+function formatarTempo(segundos) {
+  const m = Math.floor(segundos / 60)
+  const s = segundos % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
 
 export default function ExecutarSimulado({ simulado, questoes, concursoId, aoFinalizar }) {
   const [indiceAtual, setIndiceAtual] = useState(0)
   const [respostas, setRespostas] = useState({})
   const [enviando, setEnviando] = useState(false)
-  const [inicioQuestao] = useState(() => Date.now())
+  const [inicio] = useState(() => Date.now())
+  const [segundos, setSegundos] = useState(0)
+
+  // Cronômetro total do simulado (crescente) — visível no topo, registrado no fim.
+  useEffect(() => {
+    const t = setInterval(() => setSegundos(Math.floor((Date.now() - inicio) / 1000)), 1000)
+    return () => clearInterval(t)
+  }, [inicio])
 
   const questaoAtual = questoes[indiceAtual]
 
@@ -17,12 +30,13 @@ export default function ExecutarSimulado({ simulado, questoes, concursoId, aoFin
 
   async function finalizar() {
     setEnviando(true)
+    const tempoTotal = Math.round((Date.now() - inicio) / 1000)
     const payload = questoes.map((q) => ({
       questionId: q.id,
       respostaDada: respostas[q.id] ?? null,
-      tempoGastoSegundos: Math.round((Date.now() - inicioQuestao) / 1000 / questoes.length),
+      tempoGastoSegundos: Math.round(tempoTotal / questoes.length),
     }))
-    const resultado = await simuladosIaApi.responder(simulado.id, payload, concursoId)
+    const resultado = await simuladosIaApi.responder(simulado.id, payload, concursoId, tempoTotal)
     aoFinalizar(resultado)
   }
 
@@ -32,8 +46,8 @@ export default function ExecutarSimulado({ simulado, questoes, concursoId, aoFin
         <p className="eyebrow">
           QUESTÃO {indiceAtual + 1} DE {questoes.length}
         </p>
-        <span className="font-mono text-xs text-muted">
-          {questaoAtual.dificuldade ?? ''} · {questaoAtual.banca ?? ''}
+        <span className="flex items-center gap-1.5 rounded-full border border-slate-2 bg-obsidian/60 px-2.5 py-1 font-mono text-xs text-electric-cyan">
+          ⏱ {formatarTempo(segundos)}
         </span>
       </div>
 

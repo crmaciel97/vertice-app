@@ -186,7 +186,7 @@ export async function gerarSimulado(req, res) {
 // POST /simulados/:id/responder — grava as respostas do usuário questão a questão,
 // calcula o resultado agregado e dispara o recálculo de classificação forte/fraco/atenção.
 export async function responderSimulado(req, res) {
-  const { respostas, targetExamId } = req.body // [{ questionId, respostaDada, tempoGastoSegundos }]
+  const { respostas, targetExamId, tempoTotalSegundos } = req.body // [{ questionId, respostaDada, tempoGastoSegundos }]
   if (!Array.isArray(respostas) || respostas.length === 0) {
     return res.status(400).json({ erro: 'respostas é obrigatório.' })
   }
@@ -246,6 +246,7 @@ export async function responderSimulado(req, res) {
       total_questoes: respostas.length,
       total_acertos: totalAcertos,
       nota,
+      tempo_total_segundos: tempoTotalSegundos ?? null,
     })
     .select()
     .single()

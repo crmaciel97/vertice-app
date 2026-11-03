@@ -6,6 +6,7 @@ import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import CabecalhoPagina from '../../components/CabecalhoPagina.jsx'
+import RankingSimulados from './RankingSimulados.jsx'
 import NovoSimuladoForm from './NovoSimuladoForm.jsx'
 import GraficoEvolucao from './GraficoEvolucao.jsx'
 import SimuladoGerarForm from '../SimuladosNovo/SimuladoGerarForm.jsx'
@@ -180,6 +181,12 @@ export default function Simulados() {
               ))}
           </div>
         </>
+      )}
+
+      {concursoSelecionadoId && (
+        <div className="mt-8">
+          <RankingSimulados targetExamId={concursoSelecionadoId} />
+        </div>
       )}
     </div>
   )
