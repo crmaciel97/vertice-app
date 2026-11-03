@@ -3,24 +3,33 @@ import { useMemo } from 'react'
 // Avaliador de expressão matemática simples e SEGURO (sem eval). Converte a expressão
 // em notação de concurso (^, sqrt, sin...) para um avaliador em x. Aceita só um
 // conjunto conhecido de funções/operadores; qualquer coisa fora disso retorna NaN.
+const FUNCOES_PERMITIDAS = {
+  sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan,
+  exp: Math.exp, log: Math.log, abs: Math.abs, pi: Math.PI, e: Math.E,
+}
+
+// Avaliador SEGURO por allowlist estrita: remove as palavras-função/constantes
+// conhecidas e, se sobrar qualquer letra, $, _, ou separador perigoso, REJEITA a
+// expressão antes de compilar. Assim nenhum identificador arbitrário (window, fetch,
+// constructor...) passa — só matemática em x. (A expressão vem da nossa própria IA,
+// mas tratamos como não confiável.)
 function compilarExpr(expr) {
-  // Normaliza: ^ -> **, e garante multiplicação implícita não é suportada (usar *).
+  if (typeof expr !== 'string' || expr.length > 200) return null
   const js = expr.replace(/\^/g, '**')
-  const permitidos = {
-    sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan,
-    exp: Math.exp, log: Math.log, abs: Math.abs, pi: Math.PI, e: Math.E,
-  }
-  // Só permite dígitos, operadores, parênteses, 'x', ponto, vírgula e nomes conhecidos.
-  if (!/^[0-9x+\-*/().,\s]*(?:(?:sqrt|sin|cos|tan|exp|log|abs|pi|e)[0-9x+\-*/().,\s]*)*$/.test(js.replace(/\*\*/g, ''))) {
-    // fallback mais permissivo mas ainda sem palavras perigosas
-    if (/[a-df-wyz_$;=\[\]{}]/i.test(js.replace(/sqrt|sin|cos|tan|exp|log|abs|pi/g, ''))) return null
-  }
+  // tira tokens permitidos e 'x'; se restar letra/símbolo proibido, rejeita.
+  const resto = js.replace(/sqrt|sin|cos|tan|exp|log|abs|pi|e|x/g, '')
+  if (/[A-Za-z_$`'"\[\]{};=]/.test(resto)) return null
+  // só pode conter dígitos, operadores, parênteses, ponto, vírgula e espaço agora.
+  if (!/^[0-9+\-*/().,\s]*$/.test(resto)) return null
   try {
+    // Nota: 'with' é incompatível com strict mode, por isso não usamos "use strict"
+    // aqui. A segurança vem da allowlist estrita acima (nenhum identificador além de
+    // x e das funções matemáticas chega até esta linha).
     // eslint-disable-next-line no-new-func
     const fn = new Function('x', 'F', `with (F) { return (${js}); }`)
     return (x) => {
       try {
-        const y = fn(x, permitidos)
+        const y = fn(x, FUNCOES_PERMITIDAS)
         return Number.isFinite(y) ? y : NaN
       } catch {
         return NaN
