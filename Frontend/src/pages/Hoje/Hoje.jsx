@@ -92,7 +92,7 @@ export default function Hoje() {
       assunto: candidato.item.assunto,
       materia: candidato.materia.nome,
     })
-    navigate(`/sessao-estudo?${params.toString()}`)
+    navigate(`/estudar?${params.toString()}`)
   }
 
   if (carregando) {

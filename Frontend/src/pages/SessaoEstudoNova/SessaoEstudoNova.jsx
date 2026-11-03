@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { studySessionsApi } from '../../services/studySessionsApi.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import RitualPreEstudo from './RitualPreEstudo.jsx'
@@ -28,6 +28,12 @@ const ETAPAS = { RITUAL: 'ritual', CONFIGURAR: 'configurar', CRONOMETRO: 'cronom
 // "Descartar sessão" (remove do banco em vez de deixar lixo com duração 0).
 export default function SessaoEstudoNova() {
   const navigate = useNavigate()
+  // Contexto do assunto priorizado (quando vem do "Hoje" ou do Motor Vértice): vincula
+  // a sessão ao syllabus_item certo, para o estudo retroalimentar o motor de priorização.
+  const [searchParams] = useSearchParams()
+  const itemId = searchParams.get('itemId') || undefined
+  const assuntoContexto = searchParams.get('assunto')
+  const materiaContexto = searchParams.get('materia')
   const [etapa, setEtapa] = useState(ETAPAS.RITUAL)
   const [tecnica, setTecnica] = useState('pomodoro')
   const [configuracaoTimeboxing, setConfiguracaoTimeboxing] = useState({ focoMinutos: 45, pausaMinutos: 10 })
@@ -39,7 +45,8 @@ export default function SessaoEstudoNova() {
   const [playlistEmbedUrl, setPlaylistEmbedUrl] = useState(null)
 
   async function iniciarCronometro() {
-    const sessao = await studySessionsApi.iniciar(undefined, tipo, tecnica)
+    // Vincula ao assunto priorizado quando veio contexto (itemId); senão, sessão livre.
+    const sessao = await studySessionsApi.iniciar(itemId, tipo, tecnica)
     setSessaoId(sessao.id)
     setEtapa(ETAPAS.CRONOMETRO)
   }
@@ -92,6 +99,14 @@ export default function SessaoEstudoNova() {
           </button>
         </div>
         <h1 className="font-display text-2xl font-bold">Configure sua sessão</h1>
+
+        {assuntoContexto && (
+          <div className="rounded-lg border border-performance-green/30 bg-performance-green/5 px-3 py-2.5">
+            <p className="font-mono text-[10px] text-muted">ASSUNTO PRIORIZADO PELO MOTOR VÉRTICE</p>
+            <p className="mt-0.5 text-sm font-semibold text-performance-green">{assuntoContexto}</p>
+            {materiaContexto && <p className="text-xs text-muted">{materiaContexto}</p>}
+          </div>
+        )}
 
         <div className="card border-slate-2">
           <p className="mb-2 font-display text-sm font-medium text-offwhite">Tipo de estudo</p>
