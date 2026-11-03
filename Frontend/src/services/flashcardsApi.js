@@ -13,6 +13,8 @@ export const flashcardsApi = {
     return requisicaoMultipart('/flashcards/gerar', formData)
   },
   listar: (targetExamId) => api.get(`/flashcards?targetExamId=${targetExamId}`),
+  criar: ({ targetExamId, frente, verso, syllabusSubjectId }) =>
+    api.post('/flashcards', { targetExamId, frente, verso, syllabusSubjectId }),
   revisar: (id, desempenho) => api.post(`/flashcards/${id}/revisar`, { desempenho }),
   remover: (id) => api.del(`/flashcards/${id}`),
 }

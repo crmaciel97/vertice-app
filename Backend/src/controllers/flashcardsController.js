@@ -150,6 +150,30 @@ export async function listarFlashcards(req, res) {
   })
 }
 
+// POST /flashcards — criação MANUAL de um flashcard pelo aluno (frente/verso).
+// Entra no mesmo ciclo SM-2 dos gerados por IA (proxima_revisao = hoje por padrão).
+export async function criarFlashcard(req, res) {
+  const { targetExamId, frente, verso, syllabusSubjectId } = req.body
+  if (!targetExamId) return res.status(400).json({ erro: 'targetExamId é obrigatório.' })
+  if (!frente?.trim() || !verso?.trim()) return res.status(400).json({ erro: 'frente e verso são obrigatórios.' })
+
+  const { data, error } = await supabaseAdmin
+    .from('flashcards')
+    .insert({
+      user_id: req.usuario.id,
+      target_exam_id: targetExamId,
+      syllabus_subject_id: syllabusSubjectId ?? null,
+      frente: frente.trim(),
+      verso: verso.trim(),
+      origem: 'usuario',
+    })
+    .select('*, syllabus_subjects(nome)')
+    .single()
+
+  if (error) return res.status(500).json({ erro: error.message })
+  res.status(201).json(data)
+}
+
 // POST /flashcards/:id/revisar — registra o desempenho (0-5, escala SM-2) e recalcula
 // a próxima data de revisão via algoritmo real, em vez da tabela fixa usada em reviews.js.
 export async function revisarFlashcard(req, res) {

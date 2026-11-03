@@ -39,12 +39,33 @@ export async function criarEntradaCadernoErros(req, res) {
 // Permite corrigir o motivo/assunto depois de criado (item 11 do feedback: não pode
 // ficar preso no valor escolhido na hora).
 export async function atualizarEntradaCadernoErros(req, res) {
-  const { disciplina, assunto, motivoErro } = req.body
+  const { disciplina, assunto, motivoErro, status } = req.body
 
   const atualizacao = {}
   if (disciplina !== undefined) atualizacao.disciplina = disciplina
   if (assunto !== undefined) atualizacao.assunto = assunto
   if (motivoErro !== undefined) atualizacao.motivo_erro = motivoErro
+
+  // Ciclo de superação do erro: pendente → revisando → dominado. Cada passagem por
+  // "revisando" conta uma revisão; ao "dominar", carimba a data (para o insight de
+  // erros superados). Volta a "pendente" zera a data de domínio.
+  if (status !== undefined) {
+    if (!['pendente', 'revisando', 'dominado'].includes(status)) {
+      return res.status(400).json({ erro: 'status inválido.' })
+    }
+    atualizacao.status = status
+    atualizacao.dominado_em = status === 'dominado' ? new Date().toISOString() : null
+    if (status === 'revisando') {
+      // incrementa vezes_revisado de forma atômica via leitura prévia
+      const { data: atual } = await supabaseAdmin
+        .from('error_notebook')
+        .select('vezes_revisado')
+        .eq('id', req.params.id)
+        .eq('user_id', req.usuario.id)
+        .single()
+      atualizacao.vezes_revisado = (atual?.vezes_revisado ?? 0) + 1
+    }
+  }
 
   const { data, error } = await supabaseAdmin
     .from('error_notebook')

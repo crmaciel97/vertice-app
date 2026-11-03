@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
 import { creditarHorasEstudo, creditarQuestoesCertas } from '../services/vPoints.js'
+import { calcularSequencia } from '../services/sequenciaEstudo.js'
 
 // Sessão de Estudo / Focus Mode (seção 8.7). Inicia uma sessão vinculada a um assunto
 // do edital (normalmente o que o Motor Vértice priorizou), e ao finalizar registra os
@@ -106,4 +107,14 @@ export async function listarSessoesRecentes(req, res) {
 
   if (error) return res.status(500).json({ erro: error.message })
   res.json(data)
+}
+
+// GET /study-sessions/sequencia — sequência de dias estudando (streak atual + recorde).
+export async function obterSequencia(req, res) {
+  try {
+    const seq = await calcularSequencia(req.usuario.id)
+    res.json(seq)
+  } catch (e) {
+    res.status(500).json({ erro: e.message })
+  }
 }

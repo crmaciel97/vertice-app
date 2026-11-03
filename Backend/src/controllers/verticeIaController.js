@@ -27,7 +27,24 @@ function montarPrompt({ modo, pergunta, textoAnexo, concurso }) {
 ${instrucao}
 
 Para questões de Direito, cite o dispositivo legal quando aplicável e NUNCA invente jurisprudência.
-Formate a resposta em Markdown (negrito, listas, blocos de código quando houver fórmula/código) para ficar fácil de ler.${contextoConcurso}
+
+FORMATAÇÃO DA RESPOSTA (siga à risca — é o que torna a explicação fácil de entender):
+- Escreva em Markdown. Use títulos curtos (##), negrito e listas.
+- Quando a resolução tiver passos, numere-os de forma clara ("## Passo 1 — ...").
+- TODA matemática deve vir em LaTeX, nunca em texto puro:
+  - Fórmula no meio da frase: use $ ... $  (ex.: a área é $A = \\pi r^2$).
+  - Fórmula em destaque (uma linha só): use $$ ... $$ em linha separada.
+  - Use LaTeX para frações (\\frac{a}{b}), raízes (\\sqrt{x}), expoentes (x^2),
+    integrais (\\int), derivadas (\\frac{d}{dx}), somatórios (\\sum), etc.
+- Se a explicação envolver o GRÁFICO de uma função de uma variável (parábola, reta,
+  exponencial, derivada, etc.), inclua um bloco de código com a linguagem "grafico"
+  contendo APENAS um JSON assim (o sistema desenha o gráfico para o aluno):
+  \`\`\`grafico
+  { "funcoes": [{ "expr": "x^2 - 2*x", "label": "f(x)" }], "xMin": -5, "xMax": 5 }
+  \`\`\`
+  Use a sintaxe de expressão JS (use *, /, ^, sqrt(x), sin(x), cos(x), exp(x), log(x)).
+  Só inclua o bloco "grafico" quando um gráfico realmente ajudar; caso contrário, não inclua.
+- Termine com uma linha "**Resposta:** ..." quando a questão tiver uma resposta objetiva.${contextoConcurso}
 
 PERGUNTA DO USUÁRIO:
 """${pergunta}"""${contexto}`

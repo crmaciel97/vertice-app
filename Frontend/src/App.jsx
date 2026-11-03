@@ -28,7 +28,6 @@ const EditalRevisar = lazy(() => import('./pages/EditalRevisar/EditalRevisar.jsx
 const Cronograma = lazy(() => import('./pages/Cronograma/Cronograma.jsx'))
 const CalendarioProvas = lazy(() => import('./pages/CalendarioProvas/CalendarioProvas.jsx'))
 const Simulados = lazy(() => import('./pages/Simulados/Simulados.jsx'))
-const SessaoEstudo = lazy(() => import('./pages/SessaoEstudo/SessaoEstudo.jsx'))
 const SessaoEstudoNova = lazy(() => import('./pages/SessaoEstudoNova/SessaoEstudoNova.jsx'))
 const Desempenho = lazy(() => import('./pages/Desempenho/Desempenho.jsx'))
 const Insights = lazy(() => import('./pages/Insights/Insights.jsx'))
@@ -73,7 +72,6 @@ export default function App() {
               <Route path="/cronograma" element={<Cronograma />} />
               <Route path="/calendario-provas" element={<CalendarioProvas />} />
               <Route path="/simulados" element={<Simulados />} />
-              <Route path="/sessao-estudo" element={<SessaoEstudo />} />
               <Route path="/estudar" element={<SessaoEstudoNova />} />
               <Route path="/desempenho" element={<Desempenho />} />
               <Route path="/insights" element={<Insights />} />

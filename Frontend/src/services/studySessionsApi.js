@@ -5,4 +5,5 @@ export const studySessionsApi = {
   finalizar: (id, dados) => api.put(`/study-sessions/${id}/finalizar`, dados),
   descartar: (id) => api.del(`/study-sessions/${id}`),
   listarRecentes: () => api.get('/study-sessions'),
+  sequencia: () => api.get('/study-sessions/sequencia'),
 }

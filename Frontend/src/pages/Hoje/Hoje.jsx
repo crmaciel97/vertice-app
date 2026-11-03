@@ -6,6 +6,7 @@ import { examCalendarApi } from '../../services/examCalendarApi.js'
 import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
 import { questoesApi } from '../../services/questoesApi.js'
 import { mockExamsApi } from '../../services/mockExamsApi.js'
+import { studySessionsApi } from '../../services/studySessionsApi.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
@@ -37,6 +38,7 @@ export default function Hoje() {
   const [metaEstudo, setMetaEstudo] = useState(null)
   const [questoesHoje, setQuestoesHoje] = useState(null)
   const [simuladosSemana, setSimuladosSemana] = useState(0)
+  const [sequencia, setSequencia] = useState(null)
   const [carregando, setCarregando] = useState(true)
 
   useEffect(() => {
@@ -61,6 +63,9 @@ export default function Hoje() {
         .filter((p) => new Date(`${p.data_prova}T23:59:59`) >= new Date())
         .sort((a, b) => a.data_prova.localeCompare(b.data_prova))
       setProximaProva(futuras[0] ?? null)
+
+      // Sequência de dias estudando (streak) — motivação no topo da tela.
+      studySessionsApi.sequencia().then(setSequencia).catch(() => {})
 
       const modelo = await modelosEstudoApi.obterAtual()
       if (modelo.configuracao.automatico) {
@@ -87,7 +92,7 @@ export default function Hoje() {
       assunto: candidato.item.assunto,
       materia: candidato.materia.nome,
     })
-    navigate(`/sessao-estudo?${params.toString()}`)
+    navigate(`/estudar?${params.toString()}`)
   }
 
   if (carregando) {
@@ -111,10 +116,37 @@ export default function Hoje() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="eyebrow">HOJE</p>
-      <h1 className="mt-2 font-display text-3xl font-bold">
-        Olá, {profile?.nome_completo?.split(' ')[0] ?? 'concurseiro'}.
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="eyebrow">HOJE</p>
+          <h1 className="mt-2 font-display text-3xl font-bold">
+            Olá, {profile?.nome_completo?.split(' ')[0] ?? 'concurseiro'}.
+          </h1>
+        </div>
+        {sequencia && sequencia.atual > 0 && (
+          <div
+            className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
+              sequencia.estudouHoje
+                ? 'border-performance-green/40 bg-performance-green/5'
+                : 'border-amber/40 bg-amber/5'
+            }`}
+            title={`Recorde: ${sequencia.recorde} dias`}
+          >
+            <span className="text-xl">🔥</span>
+            <div className="leading-tight">
+              <p className={`font-mono text-lg font-bold ${sequencia.estudouHoje ? 'text-performance-green' : 'text-amber'}`}>
+                {sequencia.atual}
+              </p>
+              <p className="font-mono text-[10px] uppercase tracking-wide text-muted">
+                {sequencia.atual === 1 ? 'dia' : 'dias'} seguidos
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+      {sequencia && sequencia.atual > 0 && !sequencia.estudouHoje && (
+        <p className="mt-2 text-xs text-amber">🔥 Estude hoje para não perder sua sequência de {sequencia.atual} dias!</p>
+      )}
 
       {proximaSessao ? (
         <div className="card mt-6 border-performance-green/40 bg-performance-green/5">
