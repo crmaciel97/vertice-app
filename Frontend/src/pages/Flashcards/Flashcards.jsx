@@ -6,6 +6,7 @@ import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import CabecalhoPagina from '../../components/CabecalhoPagina.jsx'
 import GerarFlashcardsForm from './GerarFlashcardsForm.jsx'
+import CriarFlashcardForm from './CriarFlashcardForm.jsx'
 import CardRevisao from './CardRevisao.jsx'
 
 // Gamificação de flashcards com IA: gera cartões por concurso/matéria, revisão ativa
@@ -18,6 +19,7 @@ export default function Flashcards() {
   const [revisando, setRevisando] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [mostrarGerador, setMostrarGerador] = useState(false)
+  const [mostrarManual, setMostrarManual] = useState(false)
   const [abertos, setAbertos] = useState(new Set())
   const [avisoProvasReais, setAvisoProvasReais] = useState(false)
 
@@ -54,6 +56,14 @@ export default function Flashcards() {
       ...d,
       paraRevisarHoje: d.paraRevisarHoje.filter((f) => f.id !== id),
     }))
+  }
+
+  function aoCriarManual(novo) {
+    setDados((d) => ({
+      paraRevisarHoje: [...(d?.paraRevisarHoje ?? []), novo],
+      todos: [novo, ...(d?.todos ?? [])],
+    }))
+    setMostrarManual(false)
   }
 
   function aoGerar({ flashcards: novos, baseadoEmProvasReais }) {
@@ -135,12 +145,30 @@ export default function Flashcards() {
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6 space-y-3">
         {mostrarGerador ? (
           <GerarFlashcardsForm targetExamId={concursoSelecionadoId} aoGerar={aoGerar} />
+        ) : mostrarManual ? (
+          <CriarFlashcardForm targetExamId={concursoSelecionadoId} aoCriar={aoCriarManual} />
         ) : (
-          <button onClick={() => setMostrarGerador(true)} className="btn-secondary w-full">
-            + Gerar novos flashcards com IA
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={() => setMostrarGerador(true)} className="btn-secondary">
+              ✨ Gerar com IA
+            </button>
+            <button onClick={() => setMostrarManual(true)} className="btn-secondary">
+              + Criar manual
+            </button>
+          </div>
+        )}
+        {(mostrarGerador || mostrarManual) && (
+          <button
+            onClick={() => {
+              setMostrarGerador(false)
+              setMostrarManual(false)
+            }}
+            className="w-full text-xs text-muted hover:text-offwhite"
+          >
+            cancelar
           </button>
         )}
       </div>
