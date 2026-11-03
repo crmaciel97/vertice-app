@@ -44,6 +44,15 @@ FORMATAÇÃO DA RESPOSTA (siga à risca — é o que torna a explicação fácil
   \`\`\`
   Use a sintaxe de expressão JS (use *, /, ^, sqrt(x), sin(x), cos(x), exp(x), log(x)).
   Só inclua o bloco "grafico" quando um gráfico realmente ajudar; caso contrário, não inclua.
+- Se a explicação envolver uma FIGURA GEOMÉTRICA, inclua um bloco de código com a
+  linguagem "geometria" contendo APENAS um JSON de um destes tipos (o sistema desenha
+  a figura exata com as medidas):
+  { "tipo": "triangulo_retangulo", "cateto1": 3, "cateto2": 4 }
+  { "tipo": "triangulo", "base": 6, "altura": 4, "rotulo": "ABC" }
+  { "tipo": "circulo", "raio": 5 }
+  { "tipo": "retangulo", "base": 8, "altura": 3 }
+  { "tipo": "quadrado", "lado": 5 }
+  Use SOMENTE esses tipos e medidas numéricas. Não invente outros tipos de figura.
 - Termine com uma linha "**Resposta:** ..." quando a questão tiver uma resposta objetiva.${contextoConcurso}
 
 PERGUNTA DO USUÁRIO:
