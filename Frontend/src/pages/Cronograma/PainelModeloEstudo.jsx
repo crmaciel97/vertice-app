@@ -24,6 +24,7 @@ export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
   const [expandido, setExpandido] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [modalAberto, setModalAberto] = useState(false)
+  const [aviso, setAviso] = useState(null)
 
   useEffect(() => {
     Promise.all([modelosEstudoApi.listar(), modelosEstudoApi.obterAtual()]).then(([lista, atual]) => {
@@ -33,10 +34,31 @@ export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
   }, [])
 
   async function escolherModelo(chave) {
+    if (chave === modeloAtual) return
+    // Trocar de modelo apaga o cronograma automático atual. Confirma antes, porque é
+    // uma ação destrutiva (pedido do usuário: ao trocar, limpar e atualizar tudo).
+    const temAutomatico = modelos[modeloAtual]?.automatico
+    if (temAutomatico) {
+      const ok = window.confirm(
+        `Trocar para "${modelos[chave].label}" vai apagar o cronograma automático atual e montar um novo. Seus blocos manuais e horários protegidos (refeição, trabalho) são mantidos. Continuar?`,
+      )
+      if (!ok) return
+    }
+
     setSalvando(true)
+    setAviso(null)
     try {
-      const atual = await modelosEstudoApi.definir(chave)
-      setModeloAtual(atual.modeloEstudo)
+      const resp = await modelosEstudoApi.definir(chave)
+      setModeloAtual(resp.modeloEstudo)
+      if (resp.cronogramaLimpo && resp.blocosRemovidos > 0) {
+        setAviso(`Cronograma anterior apagado (${resp.blocosRemovidos} blocos). ${resp.precisaRegenerar ? 'Gere a nova agenda abaixo.' : ''}`)
+        aoAgendaGerada?.() // atualiza a visão do cronograma (agora vazio de blocos auto)
+      }
+      // Modelo automático recém-escolhido: já abre o modal de geração da nova agenda.
+      if (resp.precisaRegenerar) {
+        setExpandido(true)
+        setModalAberto(true)
+      }
     } finally {
       setSalvando(false)
     }
@@ -80,6 +102,12 @@ export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
               )
             })}
           </div>
+
+          {aviso && (
+            <div className="rounded-lg border border-electric-cyan/30 bg-electric-cyan/5 px-3 py-2 text-xs text-electric-cyan">
+              {aviso}
+            </div>
+          )}
 
           {config.automatico && (
             <div className="rounded-lg border border-slate-2 p-3">

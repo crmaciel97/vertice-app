@@ -13,13 +13,40 @@ export async function obterModeloAtual(req, res) {
   res.json({ modeloEstudo: data.modelo_estudo, configuracao: obterConfiguracaoModelo(data.modelo_estudo) })
 }
 
-// Troca o modelo de estudo do usuário. Não gera agenda automaticamente aqui — a
-// geração é um passo explícito separado (POST /modelos-estudo/gerar-agenda), depois
-// que o aluno confirma quais horários são protegidos.
+// Troca o modelo de estudo do usuário.
+//
+// Pedido do usuário: ao TROCAR de opção (ex.: de intermediário para avançado, ou para
+// manual), o cronograma automático antigo deve ser APAGADO para não misturar a
+// distribuição de um nível com a de outro. Apagamos apenas os blocos que o próprio
+// gerador criou (gerado_automaticamente = true); blocos manuais do aluno e blocos
+// protegidos (refeição, trabalho, translado) são preservados.
 export async function definirModelo(req, res) {
   const { modeloEstudo } = req.body
   if (!Object.keys(MODELOS_ESTUDO).includes(modeloEstudo)) {
     return res.status(400).json({ erro: `modeloEstudo deve ser um de: ${Object.keys(MODELOS_ESTUDO).join(', ')}.` })
+  }
+
+  // Modelo atual, para saber se de fato houve troca.
+  const { data: atual } = await supabaseAdmin
+    .from('profiles')
+    .select('modelo_estudo')
+    .eq('id', req.usuario.id)
+    .single()
+
+  const houveTroca = atual?.modelo_estudo !== modeloEstudo
+  let blocosRemovidos = 0
+
+  if (houveTroca) {
+    // Limpa o cronograma automático anterior (preserva protegidos e manuais).
+    const { data: removidos, error: erroDel } = await supabaseAdmin
+      .from('availability_blocks')
+      .delete()
+      .eq('user_id', req.usuario.id)
+      .eq('gerado_automaticamente', true)
+      .eq('protegido', false)
+      .select('id')
+    if (erroDel) return res.status(500).json({ erro: erroDel.message })
+    blocosRemovidos = removidos?.length ?? 0
   }
 
   const { data, error } = await supabaseAdmin
@@ -30,7 +57,16 @@ export async function definirModelo(req, res) {
     .single()
 
   if (error) return res.status(500).json({ erro: error.message })
-  res.json({ modeloEstudo: data.modelo_estudo, configuracao: obterConfiguracaoModelo(data.modelo_estudo) })
+
+  const config = obterConfiguracaoModelo(data.modelo_estudo)
+  res.json({
+    modeloEstudo: data.modelo_estudo,
+    configuracao: config,
+    cronogramaLimpo: houveTroca,
+    blocosRemovidos,
+    // Sinaliza ao front: modelos automáticos devem oferecer gerar a nova agenda já.
+    precisaRegenerar: houveTroca && config.automatico,
+  })
 }
 
 // Marca/desmarca um bloco existente do Cronograma como "protegido" (intocável pelo
