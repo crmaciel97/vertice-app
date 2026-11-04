@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import ModalGerarAgenda from './ModalGerarAgenda.jsx'
+import ConfirmarAcao from '../../components/ConfirmarAcao.jsx'
 
 const ORDEM_MODELOS = ['manual', 'iniciante', 'intermediario', 'avancado']
 
@@ -25,6 +26,7 @@ export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
   const [salvando, setSalvando] = useState(false)
   const [modalAberto, setModalAberto] = useState(false)
   const [aviso, setAviso] = useState(null)
+  const [modeloParaTrocar, setModeloParaTrocar] = useState(null)
 
   useEffect(() => {
     Promise.all([modelosEstudoApi.listar(), modelosEstudoApi.obterAtual()]).then(([lista, atual]) => {
@@ -33,18 +35,19 @@ export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
     })
   }, [])
 
-  async function escolherModelo(chave) {
+  function escolherModelo(chave) {
     if (chave === modeloAtual) return
-    // Trocar de modelo apaga o cronograma automático atual. Confirma antes, porque é
-    // uma ação destrutiva (pedido do usuário: ao trocar, limpar e atualizar tudo).
-    const temAutomatico = modelos[modeloAtual]?.automatico
-    if (temAutomatico) {
-      const ok = window.confirm(
-        `Trocar para "${modelos[chave].label}" vai apagar o cronograma automático atual e montar um novo. Seus blocos manuais e horários protegidos (refeição, trabalho) são mantidos. Continuar?`,
-      )
-      if (!ok) return
+    // Trocar de modelo apaga o cronograma automático atual. Se já há um modelo
+    // automático ativo, confirma antes (ação destrutiva); senão aplica direto.
+    if (modelos[modeloAtual]?.automatico) {
+      setModeloParaTrocar(chave)
+    } else {
+      aplicarModelo(chave)
     }
+  }
 
+  async function aplicarModelo(chave) {
+    setModeloParaTrocar(null)
     setSalvando(true)
     setAviso(null)
     try {
@@ -156,6 +159,19 @@ export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
           aoConcluir={aoAgendaGerada}
         />
       )}
+
+      <ConfirmarAcao
+        aberto={!!modeloParaTrocar}
+        titulo="Trocar modelo de estudo"
+        mensagem={
+          modeloParaTrocar
+            ? `Trocar para "${modelos[modeloParaTrocar].label}" vai apagar o cronograma automático atual e montar um novo. Seus blocos manuais e horários protegidos (refeição, trabalho) são mantidos.`
+            : ''
+        }
+        textoConfirmar="Trocar e regerar"
+        aoConfirmar={() => aplicarModelo(modeloParaTrocar)}
+        aoCancelar={() => setModeloParaTrocar(null)}
+      />
     </div>
   )
 }

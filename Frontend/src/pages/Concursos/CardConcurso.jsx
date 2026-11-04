@@ -1,11 +1,15 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { targetExamsApi } from '../../services/targetExamsApi.js'
+import ConfirmarAcao from '../../components/ConfirmarAcao.jsx'
 
 export default function CardConcurso({ concurso, aoDesativar }) {
+  const [confirmar, setConfirmar] = useState(false)
+
   async function desativar() {
-    if (!window.confirm(`Remover "${concurso.nome_concurso}" da sua lista de concursos ativos?`)) return
     await targetExamsApi.desativar(concurso.id)
     aoDesativar(concurso.id)
+    setConfirmar(false)
   }
 
   return (
@@ -30,10 +34,20 @@ export default function CardConcurso({ concurso, aoDesativar }) {
         <Link to="/dashboard" className="btn-secondary px-3 py-1.5 text-xs">
           Ver dashboard
         </Link>
-        <button onClick={desativar} className="ml-auto text-xs text-muted hover:text-danger">
+        <button onClick={() => setConfirmar(true)} className="ml-auto text-xs text-muted hover:text-danger">
           remover
         </button>
       </div>
+
+      <ConfirmarAcao
+        aberto={confirmar}
+        titulo="Remover concurso"
+        mensagem={`Remover "${concurso.nome_concurso}" da sua lista de concursos ativos?`}
+        textoConfirmar="Remover"
+        perigo
+        aoConfirmar={desativar}
+        aoCancelar={() => setConfirmar(false)}
+      />
     </div>
   )
 }

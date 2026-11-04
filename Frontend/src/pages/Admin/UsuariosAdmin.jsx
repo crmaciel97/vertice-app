@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { adminApi } from '../../services/adminApi.js'
+import ConfirmarAcao from '../../components/ConfirmarAcao.jsx'
 
 const PLANOS = ['trial', 'essencial', 'performance', 'elite']
 
@@ -10,6 +11,7 @@ export default function UsuariosAdmin() {
   const [carregando, setCarregando] = useState(true)
   const [editandoId, setEditandoId] = useState(null)
   const [erro, setErro] = useState(null)
+  const [usuarioParaExcluir, setUsuarioParaExcluir] = useState(null)
 
   function carregar() {
     setCarregando(true)
@@ -47,13 +49,14 @@ export default function UsuariosAdmin() {
   }
 
   async function excluir(usuario) {
-    if (!window.confirm(`Excluir permanentemente a conta de ${usuario.email}? Isso apaga todos os dados dele e não pode ser desfeito.`)) return
     setErro(null)
     try {
       await adminApi.excluirUsuario(usuario.id)
       setUsuarios((prev) => prev.filter((u) => u.id !== usuario.id))
     } catch (err) {
       setErro(err.message)
+    } finally {
+      setUsuarioParaExcluir(null)
     }
   }
 
@@ -121,7 +124,7 @@ export default function UsuariosAdmin() {
                     {u.congelado ? 'Descongelar' : 'Congelar'}
                   </button>
 
-                  <button onClick={() => excluir(u)} className="rounded-lg border border-danger px-3 py-1.5 text-xs text-danger">
+                  <button onClick={() => setUsuarioParaExcluir(u)} className="rounded-lg border border-danger px-3 py-1.5 text-xs text-danger">
                     Excluir
                   </button>
                 </div>
@@ -130,6 +133,20 @@ export default function UsuariosAdmin() {
           ))
         )}
       </div>
+
+      <ConfirmarAcao
+        aberto={!!usuarioParaExcluir}
+        titulo="Excluir conta"
+        mensagem={
+          usuarioParaExcluir
+            ? `Excluir permanentemente a conta de ${usuarioParaExcluir.email}? Isso apaga todos os dados dele e não pode ser desfeito.`
+            : ''
+        }
+        textoConfirmar="Excluir permanentemente"
+        perigo
+        aoConfirmar={() => excluir(usuarioParaExcluir)}
+        aoCancelar={() => setUsuarioParaExcluir(null)}
+      />
     </div>
   )
 }
