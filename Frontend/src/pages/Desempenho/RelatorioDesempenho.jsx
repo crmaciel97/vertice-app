@@ -11,7 +11,7 @@ export default function RelatorioDesempenho({ dados, concurso, periodoLabel, aoF
   if (!dados) return null
 
   const totalHoras = soma(dados.horasPorDia, 'horas')
-  const totalQuestoes = soma(dados.questoesPorHora?.length ? dados.questoesPorHora : [], 'questoes')
+  const diasEstudados = (dados.horasPorDia ?? []).filter((d) => d.horas > 0).length
   const horasPorDisciplina = [...(dados.horasPorDisciplina ?? [])].sort((a, b) => b.horas - a.horas)
   const sim = dados.simulados
 
@@ -56,11 +56,11 @@ export default function RelatorioDesempenho({ dados, concurso, periodoLabel, aoF
             <p className="text-xs text-gray-500">horas estudadas</p>
           </div>
           <div className="rounded-lg border border-gray-200 p-3 text-center">
-            <p className="text-2xl font-bold">{totalQuestoes}</p>
-            <p className="text-xs text-gray-500">questões resolvidas</p>
+            <p className="text-2xl font-bold">{diasEstudados}</p>
+            <p className="text-xs text-gray-500">dias com estudo</p>
           </div>
           <div className="rounded-lg border border-gray-200 p-3 text-center">
-            <p className="text-2xl font-bold">{sim?.semDados ? '—' : `${sim?.media ?? 0}%`}</p>
+            <p className="text-2xl font-bold">{sim?.semDados ? '—' : `${sim?.mediaGeral ?? 0}%`}</p>
             <p className="text-xs text-gray-500">média em simulados</p>
           </div>
         </div>
@@ -87,7 +87,7 @@ export default function RelatorioDesempenho({ dados, concurso, periodoLabel, aoF
           <div className="mt-6">
             <h2 className="text-sm font-bold uppercase tracking-wide text-gray-700">Simulados</h2>
             <p className="mt-2 text-sm">
-              {sim.total ?? 0} simulado(s) realizados, com média de <strong>{sim.media}%</strong>.
+              {sim.totalSimulados ?? 0} simulado(s) realizados, com média de <strong>{sim.mediaGeral}%</strong>.
             </p>
           </div>
         )}
