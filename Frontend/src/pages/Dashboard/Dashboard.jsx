@@ -10,6 +10,7 @@ import { useConcursos } from '../../hooks/useConcursos.js'
 import { calcularProgressoEdital } from '../../utils/progresso.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
+import ErroCarregamento from '../../components/ErroCarregamento.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import CartaoKPI from '../../components/CartaoKPI.jsx'
 import CardBancoDeHoras from './CardBancoDeHoras.jsx'
@@ -33,22 +34,25 @@ export default function Dashboard() {
   const [saldoVPoints, setSaldoVPoints] = useState(null)
   const [mostrarCalculoScore, setMostrarCalculoScore] = useState(false)
   const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState(false)
 
-  useEffect(() => {
+  async function carregar() {
     if (!concursoSelecionadoId) {
       setCarregando(false)
       return
     }
     setCarregando(true)
-    Promise.all([
-      syllabusApi.obterEdital(concursoSelecionadoId),
-      mockExamsApi.listar(concursoSelecionadoId),
-      examCalendarApi.listar(),
-      motorVerticeApi.score(concursoSelecionadoId),
-      motorVerticeApi.projecao(concursoSelecionadoId),
-      questoesApi.contagem(),
-      rewardsApi.listar(),
-    ]).then(([edital, listaSimulados, provas, score, proj, questoes, recompensas]) => {
+    setErro(false)
+    try {
+      const [edital, listaSimulados, provas, score, proj, questoes, recompensas] = await Promise.all([
+        syllabusApi.obterEdital(concursoSelecionadoId),
+        mockExamsApi.listar(concursoSelecionadoId),
+        examCalendarApi.listar(),
+        motorVerticeApi.score(concursoSelecionadoId),
+        motorVerticeApi.projecao(concursoSelecionadoId),
+        questoesApi.contagem(),
+        rewardsApi.listar(),
+      ])
       setMaterias(edital.materias)
       setSimulados(listaSimulados)
       const futuras = provas
@@ -59,8 +63,16 @@ export default function Dashboard() {
       setProjecao(proj)
       setContagemQuestoes(questoes)
       setSaldoVPoints(recompensas.saldo)
+    } catch {
+      setErro(true)
+    } finally {
       setCarregando(false)
-    })
+    }
+  }
+
+  useEffect(() => {
+    carregar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [concursoSelecionadoId])
 
   if (carregandoConcursos || carregando) {
@@ -69,6 +81,10 @@ export default function Dashboard() {
         <Simbolo size={32} className="animate-pulse" />
       </div>
     )
+  }
+
+  if (erro) {
+    return <ErroCarregamento aoTentarNovamente={carregar} />
   }
 
   if (concursos.length === 0) {

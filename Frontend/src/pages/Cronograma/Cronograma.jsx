@@ -52,11 +52,13 @@ export default function Cronograma() {
   const [novaCategoriaNome, setNovaCategoriaNome] = useState('')
 
   useEffect(() => {
-    Promise.all([cronogramaApi.listar(), customCategoriesApi.listar()]).then(([listaBlocos, listaCategorias]) => {
-      setBlocos(listaBlocos)
-      setCategoriasCustom(listaCategorias)
-      setCarregando(false)
-    })
+    Promise.all([cronogramaApi.listar(), customCategoriesApi.listar()])
+      .then(([listaBlocos, listaCategorias]) => {
+        setBlocos(listaBlocos)
+        setCategoriasCustom(listaCategorias)
+      })
+      .catch(() => {})
+      .finally(() => setCarregando(false))
   }, [])
 
   function recarregarBlocos() {

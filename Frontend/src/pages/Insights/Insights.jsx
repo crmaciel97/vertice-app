@@ -24,11 +24,14 @@ export default function Insights() {
   const [dadosDesempenho, setDadosDesempenho] = useState(null)
 
   useEffect(() => {
-    insightsApi.cronograma().then((i) => {
-      setInsight(i)
-      setSelecionados((i.blocosSugeridos ?? []).map((b) => b.id))
-      setCarregando(false)
-    })
+    insightsApi
+      .cronograma()
+      .then((i) => {
+        setInsight(i)
+        setSelecionados((i.blocosSugeridos ?? []).map((b) => b.id))
+      })
+      .catch(() => setInsight(null))
+      .finally(() => setCarregando(false))
   }, [])
 
   useEffect(() => {

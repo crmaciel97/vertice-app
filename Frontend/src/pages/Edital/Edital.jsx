@@ -28,14 +28,19 @@ export default function Edital() {
       return
     }
     setCarregando(true)
-    const [edital, metricasCalculadas] = await Promise.all([
-      syllabusApi.obterEdital(concursoSelecionadoId),
-      editalApi.metricas(concursoSelecionadoId),
-    ])
-    setSyllabus(edital.syllabus)
-    setMaterias(edital.materias)
-    setMetricas(metricasCalculadas)
-    setCarregando(false)
+    try {
+      const [edital, metricasCalculadas] = await Promise.all([
+        syllabusApi.obterEdital(concursoSelecionadoId),
+        editalApi.metricas(concursoSelecionadoId),
+      ])
+      setSyllabus(edital.syllabus)
+      setMaterias(edital.materias)
+      setMetricas(metricasCalculadas)
+    } catch {
+      // mantém o que já havia; o estado vazio/erro é tratado no render
+    } finally {
+      setCarregando(false)
+    }
   }
 
   useEffect(() => {

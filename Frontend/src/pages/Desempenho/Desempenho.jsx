@@ -31,10 +31,11 @@ export default function Desempenho() {
   useEffect(() => {
     if (carregandoConcursos) return
     setCarregando(true)
-    desempenhoApi.obter(periodo, concursoSelecionadoId).then((d) => {
-      setDados(d)
-      setCarregando(false)
-    })
+    desempenhoApi
+      .obter(periodo, concursoSelecionadoId)
+      .then((d) => setDados(d))
+      .catch(() => setDados(null))
+      .finally(() => setCarregando(false))
   }, [periodo, concursoSelecionadoId, carregandoConcursos])
 
   return (
