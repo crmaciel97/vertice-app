@@ -7,6 +7,9 @@ import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
 import { questoesApi } from '../../services/questoesApi.js'
 import { mockExamsApi } from '../../services/mockExamsApi.js'
 import { studySessionsApi } from '../../services/studySessionsApi.js'
+import { reviewsApi } from '../../services/reviewsApi.js'
+import { flashcardsApi } from '../../services/flashcardsApi.js'
+import { errorNotebookApi } from '../../services/errorNotebookApi.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
@@ -39,6 +42,7 @@ export default function Hoje() {
   const [questoesHoje, setQuestoesHoje] = useState(null)
   const [simuladosSemana, setSimuladosSemana] = useState(0)
   const [sequencia, setSequencia] = useState(null)
+  const [pendencias, setPendencias] = useState(null)
   const [carregando, setCarregando] = useState(true)
 
   useEffect(() => {
@@ -66,6 +70,20 @@ export default function Hoje() {
 
       // Sequência de dias estudando (streak) — motivação no topo da tela.
       studySessionsApi.sequencia().then(setSequencia).catch(() => {})
+
+      // Pendências do dia: revisões, flashcards e erros a superar — para o "Hoje" ser
+      // o centro de comando do dia, sem o aluno precisar caçar em cada aba.
+      Promise.all([
+        reviewsApi.listar().catch(() => null),
+        concursoAtivo ? flashcardsApi.listar(concursoAtivo.id).catch(() => null) : Promise.resolve(null),
+        errorNotebookApi.listar().catch(() => null),
+      ]).then(([revisoes, flashcards, erros]) => {
+        setPendencias({
+          revisoes: revisoes ? (revisoes.hoje?.length ?? 0) + (revisoes.atrasadas?.length ?? 0) : 0,
+          flashcards: flashcards?.paraRevisarHoje?.length ?? 0,
+          erros: Array.isArray(erros) ? erros.filter((e) => (e.status ?? 'pendente') !== 'dominado').length : 0,
+        })
+      })
 
       const modelo = await modelosEstudoApi.obterAtual()
       if (modelo.configuracao.automatico) {
@@ -177,6 +195,45 @@ export default function Hoje() {
             </Link>{' '}
             para o Motor Vértice começar a priorizar.
           </p>
+        </div>
+      )}
+
+      {/* Pendências do dia — centro de comando: revisões, flashcards e erros. */}
+      {pendencias && (pendencias.revisoes > 0 || pendencias.flashcards > 0 || pendencias.erros > 0) && (
+        <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+          <Link
+            to="/revisoes"
+            className={`rounded-xl border p-3 text-center transition hover:-translate-y-0.5 ${
+              pendencias.revisoes > 0 ? 'border-amber/40 bg-amber/5' : 'border-slate-2'
+            }`}
+          >
+            <p className={`font-mono text-2xl font-bold ${pendencias.revisoes > 0 ? 'text-amber' : 'text-muted'}`}>
+              {pendencias.revisoes}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted">revisões hoje</p>
+          </Link>
+          <Link
+            to="/flashcards"
+            className={`rounded-xl border p-3 text-center transition hover:-translate-y-0.5 ${
+              pendencias.flashcards > 0 ? 'border-electric-cyan/40 bg-electric-cyan/5' : 'border-slate-2'
+            }`}
+          >
+            <p className={`font-mono text-2xl font-bold ${pendencias.flashcards > 0 ? 'text-electric-cyan' : 'text-muted'}`}>
+              {pendencias.flashcards}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted">flashcards</p>
+          </Link>
+          <Link
+            to="/caderno-erros"
+            className={`rounded-xl border p-3 text-center transition hover:-translate-y-0.5 ${
+              pendencias.erros > 0 ? 'border-danger/40 bg-danger/5' : 'border-slate-2'
+            }`}
+          >
+            <p className={`font-mono text-2xl font-bold ${pendencias.erros > 0 ? 'text-danger' : 'text-muted'}`}>
+              {pendencias.erros}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted">erros a superar</p>
+          </Link>
         </div>
       )}
 
