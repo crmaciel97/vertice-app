@@ -4,6 +4,7 @@ import Header from '../Landing/sections/Header.jsx'
 import Footer from '../Landing/sections/Footer.jsx'
 import FundoTec from '../Landing/sections/FundoTec.jsx'
 import { PLANOS, formatarReais, precoMensalNoAnual } from '../../data/planos.js'
+import useTituloPagina from '../../hooks/useTituloPagina.js'
 
 const FAQ = [
   {
@@ -29,6 +30,7 @@ const FAQ = [
 ]
 
 export default function Pricing() {
+  useTituloPagina('Planos')
   const [anual, setAnual] = useState(true)
 
   return (

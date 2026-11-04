@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../services/supabaseClient.js'
+import useTituloPagina from '../../hooks/useTituloPagina.js'
 import AuthLayout from './AuthLayout.jsx'
 import Input from '../../components/Input.jsx'
 import GoogleButton from './GoogleButton.jsx'
 
 export default function Signup() {
+  useTituloPagina('Criar conta')
   const navigate = useNavigate()
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
