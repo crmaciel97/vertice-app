@@ -53,6 +53,30 @@
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full border border-slate-2 bg-obsidian/60 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-muted;
   }
+}
+
+/* Impressão: ao gerar PDF de um relatório, esconde tudo menos a área .area-impressao,
+   e imprime em fundo branco com texto escuro (economiza tinta e fica profissional). */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .area-impressao,
+  .area-impressao * {
+    visibility: visible;
+  }
+  .area-impressao {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff !important;
+    color: #111 !important;
+    padding: 24px;
+  }
+  .nao-imprimir {
+    display: none !important;
+  }
 
   .eyebrow {
     @apply font-mono text-xs tracking-wide text-performance-green;

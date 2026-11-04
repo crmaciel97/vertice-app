@@ -11,6 +11,7 @@ import GraficoQuestoesPorHora from './GraficoQuestoesPorHora.jsx'
 import GraficoClassificacaoAssuntos from './GraficoClassificacaoAssuntos.jsx'
 import PainelSimulados from './PainelSimulados.jsx'
 import EficienciaPorTecnica from './EficienciaPorTecnica.jsx'
+import RelatorioDesempenho from './RelatorioDesempenho.jsx'
 
 const PERIODOS = [
   { valor: '7d', label: '7 dias' },
@@ -27,6 +28,9 @@ export default function Desempenho() {
   const [periodo, setPeriodo] = useState('30d')
   const [dados, setDados] = useState(null)
   const [carregando, setCarregando] = useState(true)
+  const [mostrarRelatorio, setMostrarRelatorio] = useState(false)
+  const concursoSelecionado = concursos.find((c) => c.id === concursoSelecionadoId)
+  const periodoLabel = PERIODOS.find((p) => p.valor === periodo)?.label ?? periodo
 
   useEffect(() => {
     if (carregandoConcursos) return
@@ -60,6 +64,11 @@ export default function Desempenho() {
               </button>
             ))}
           </div>
+          {dados && !dados.semDados && (
+            <button onClick={() => setMostrarRelatorio(true)} className="btn-secondary px-3 py-1.5 text-sm">
+              Exportar PDF
+            </button>
+          )}
         </div>
       </div>
 
@@ -84,6 +93,15 @@ export default function Desempenho() {
           <EficienciaPorTecnica dados={dados.eficienciaPorTecnica} />
           <GraficoClassificacaoAssuntos targetExamId={concursoSelecionadoId} />
         </div>
+      )}
+
+      {mostrarRelatorio && (
+        <RelatorioDesempenho
+          dados={dados}
+          concurso={concursoSelecionado}
+          periodoLabel={periodoLabel}
+          aoFechar={() => setMostrarRelatorio(false)}
+        />
       )}
     </div>
   )
