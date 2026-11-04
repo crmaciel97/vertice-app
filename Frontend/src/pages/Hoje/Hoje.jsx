@@ -13,6 +13,7 @@ import { errorNotebookApi } from '../../services/errorNotebookApi.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
+import TourBoasVindas from '../../components/TourBoasVindas.jsx'
 
 function inicioDoDiaISO() {
   return new Date(new Date().toDateString()).toISOString()
@@ -320,6 +321,8 @@ export default function Hoje() {
       <Link to="/dashboard" className="mt-6 block text-center text-sm text-electric-cyan hover:underline">
         Ver painel completo →
       </Link>
+
+      <TourBoasVindas />
     </div>
   )
 }
