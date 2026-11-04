@@ -13,6 +13,8 @@ export const bancoQuestoesApi = {
   // Monta um simulado a partir de questões reais (mesmo contrato do simulado por IA).
   montarSimulado: ({ targetExamId, quantidade, somenteConcurso, disciplinas }) =>
     api.post('/banco-questoes/montar-simulado', { targetExamId, quantidade, somenteConcurso, disciplinas }),
+  // Admin: importar prova como texto colado (sem PDF).
+  importarTexto: (dados) => api.post('/banco-questoes/importar-texto', dados),
   // Admin: catálogo de provas importadas e upload de uma nova.
   catalogo: () => api.get('/banco-questoes/catalogo'),
 }

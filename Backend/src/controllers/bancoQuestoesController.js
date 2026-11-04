@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
 import { buscarQuestoesReais, contarDisponiveis } from '../services/bancoQuestoes.js'
-import { importarProvaPdf } from '../services/importadorProvas.js'
+import { importarProvaPdf, importarProvaTexto } from '../services/importadorProvas.js'
 
 // Resolve os dados do concurso-alvo (órgão/banca/nível/cargo) a partir do target_exam.
 async function obterAlvo(userId, targetExamId) {
@@ -102,6 +102,60 @@ export async function importar(req, res) {
   const { banca, orgao, cargo, ano, nivel, titulo, fonteUrl } = req.body
   try {
     const resultado = await importarProvaPdf(req.file.buffer, {
+      banca,
+      orgao,
+      cargo,
+      ano: ano ? Number(ano) : null,
+      nivel,
+      titulo,
+      fonteUrl,
+    })
+    res.status(201).json(resultado)
+  } catch (e) {
+    res.status(422).json({ erro: e.message })
+  }
+}
+
+// POST /banco-questoes/importar-lote (ADMIN) — vários PDFs de uma vez. Processa um a
+// um e devolve o resultado de cada arquivo (sucesso ou erro), sem abortar o lote
+// inteiro se um PDF falhar.
+export async function importarLote(req, res) {
+  const arquivos = req.files ?? []
+  if (arquivos.length === 0) return res.status(400).json({ erro: 'Envie um ou mais PDFs no campo "arquivos".' })
+  const { banca, orgao, cargo, ano, nivel } = req.body
+
+  const resultados = []
+  for (const arquivo of arquivos) {
+    try {
+      const r = await importarProvaPdf(arquivo.buffer, {
+        banca,
+        orgao,
+        cargo,
+        ano: ano ? Number(ano) : null,
+        nivel,
+        titulo: arquivo.originalname?.replace(/\.pdf$/i, ''),
+      })
+      resultados.push({ arquivo: arquivo.originalname, ok: true, ...r })
+    } catch (e) {
+      resultados.push({ arquivo: arquivo.originalname, ok: false, erro: e.message })
+    }
+  }
+
+  const totalQuestoes = resultados.reduce((s, r) => s + (r.totalQuestoes ?? 0), 0)
+  res.status(201).json({
+    resultados,
+    totalArquivos: arquivos.length,
+    totalSucesso: resultados.filter((r) => r.ok).length,
+    totalQuestoes,
+  })
+}
+
+// POST /banco-questoes/importar-texto (ADMIN) — prova colada como texto (sem PDF).
+export async function importarTexto(req, res) {
+  const { texto, banca, orgao, cargo, ano, nivel, titulo, fonteUrl } = req.body
+  if (!texto || texto.trim().length < 50) return res.status(400).json({ erro: 'Cole o texto da prova (mínimo 50 caracteres).' })
+  try {
+    const resultado = await importarProvaTexto(texto, {
       banca,
       orgao,
       cargo,

@@ -12,33 +12,62 @@ const NIVEIS = [
 // pública (de banca) + metadados, e o Backend extrai e grava as questões como
 // 'prova_real' públicas, disponíveis a todos os alunos. Lista também o catálogo do que
 // já foi importado.
+const MODOS = [
+  { valor: 'um', label: 'Um PDF' },
+  { valor: 'lote', label: 'Vários PDFs' },
+  { valor: 'texto', label: 'Colar texto' },
+]
+
 export default function BancoProvasAdmin() {
   const [catalogo, setCatalogo] = useState(null)
+  const [modo, setModo] = useState('um')
   const [form, setForm] = useState({ banca: '', orgao: '', cargo: '', ano: '', nivel: 'superior', titulo: '', fonteUrl: '' })
   const [arquivo, setArquivo] = useState(null)
+  const [arquivos, setArquivos] = useState([])
+  const [texto, setTexto] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [resultado, setResultado] = useState(null)
+  const [resultadoLote, setResultadoLote] = useState(null)
   const [erro, setErro] = useState('')
 
   useEffect(() => {
     bancoQuestoesApi.catalogo().then(setCatalogo).catch(() => setCatalogo([]))
   }, [])
 
+  function recarregarCatalogo() {
+    bancoQuestoesApi.catalogo().then(setCatalogo).catch(() => {})
+  }
+
   async function enviar(e) {
     e.preventDefault()
     setErro('')
     setResultado(null)
-    if (!arquivo) return setErro('Selecione o PDF da prova.')
+    setResultadoLote(null)
     setEnviando(true)
     try {
-      const fd = new FormData()
-      fd.append('arquivo', arquivo)
-      Object.entries(form).forEach(([k, v]) => v && fd.append(k, v))
-      // requisicaoMultipart envia multipart preservando o header de auth.
-      const r = await requisicaoMultipart('/banco-questoes/importar', fd)
-      setResultado(r)
-      setArquivo(null)
-      bancoQuestoesApi.catalogo().then(setCatalogo)
+      if (modo === 'texto') {
+        if (texto.trim().length < 50) throw new Error('Cole o texto da prova (mínimo 50 caracteres).')
+        const r = await bancoQuestoesApi.importarTexto({ ...form, texto })
+        setResultado(r)
+        setTexto('')
+      } else if (modo === 'lote') {
+        if (arquivos.length === 0) throw new Error('Selecione um ou mais PDFs.')
+        const fd = new FormData()
+        arquivos.forEach((a) => fd.append('arquivos', a))
+        Object.entries(form).forEach(([k, v]) => v && fd.append(k, v))
+        const r = await requisicaoMultipart('/banco-questoes/importar-lote', fd)
+        setResultadoLote(r)
+        setArquivos([])
+      } else {
+        if (!arquivo) throw new Error('Selecione o PDF da prova.')
+        const fd = new FormData()
+        fd.append('arquivo', arquivo)
+        Object.entries(form).forEach(([k, v]) => v && fd.append(k, v))
+        const r = await requisicaoMultipart('/banco-questoes/importar', fd)
+        setResultado(r)
+        setArquivo(null)
+      }
+      recarregarCatalogo()
     } catch (err) {
       setErro(err.message)
     } finally {
@@ -49,11 +78,27 @@ export default function BancoProvasAdmin() {
   return (
     <div className="mt-6 space-y-6">
       <form onSubmit={enviar} className="card border-slate-2">
-        <p className="eyebrow">IMPORTAR PROVA REAL (PDF)</p>
+        <p className="eyebrow">IMPORTAR PROVA REAL</p>
         <p className="mt-1 text-xs text-muted">
-          Envie um PDF de prova pública de banca. O sistema extrai as questões e as disponibiliza como prova real para os
-          alunos cujo concurso combine por órgão, banca ou nível.
+          Envie provas públicas de banca. O sistema extrai as questões e as disponibiliza como prova real para os alunos
+          cujo concurso combine por órgão, banca ou nível.
         </p>
+
+        {/* Modo de importação */}
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {MODOS.map((m) => (
+            <button
+              type="button"
+              key={m.valor}
+              onClick={() => setModo(m.valor)}
+              className={`rounded-lg border px-3 py-2 text-sm transition ${
+                modo === m.valor ? 'border-performance-green bg-performance-green/10 text-performance-green' : 'border-slate-2 text-muted'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Campo label="Banca" valor={form.banca} aoMudar={(v) => setForm((f) => ({ ...f, banca: v }))} placeholder="Ex: Cebraspe" />
@@ -85,21 +130,64 @@ export default function BancoProvasAdmin() {
           className="mt-3"
         />
 
-        <label className="mt-3 block">
-          <span className="mb-1.5 block text-xs text-muted">Arquivo PDF</span>
-          <input
-            type="file"
-            accept="application/pdf"
-            onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
-            className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-slate file:px-3 file:py-2 file:text-offwhite"
-          />
-        </label>
+        {modo === 'um' && (
+          <label className="mt-3 block">
+            <span className="mb-1.5 block text-xs text-muted">Arquivo PDF</span>
+            <input
+              type="file"
+              accept="application/pdf"
+              onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
+              className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-slate file:px-3 file:py-2 file:text-offwhite"
+            />
+          </label>
+        )}
+
+        {modo === 'lote' && (
+          <label className="mt-3 block">
+            <span className="mb-1.5 block text-xs text-muted">PDFs (até 20 de uma vez)</span>
+            <input
+              type="file"
+              accept="application/pdf"
+              multiple
+              onChange={(e) => setArquivos(Array.from(e.target.files ?? []))}
+              className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-slate file:px-3 file:py-2 file:text-offwhite"
+            />
+            {arquivos.length > 0 && <p className="mt-1.5 text-xs text-muted">{arquivos.length} arquivo(s) selecionado(s)</p>}
+          </label>
+        )}
+
+        {modo === 'texto' && (
+          <label className="mt-3 block">
+            <span className="mb-1.5 block text-xs text-muted">Texto da prova</span>
+            <textarea
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              rows={8}
+              placeholder="Cole aqui o texto completo da prova (enunciados e alternativas)..."
+              className="w-full resize-y rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite placeholder:text-muted focus:border-performance-green/50 focus:outline-none"
+            />
+          </label>
+        )}
 
         {erro && <p className="mt-3 text-sm text-danger">{erro}</p>}
         {resultado && (
           <div className="mt-3 rounded-lg border border-performance-green/30 bg-performance-green/5 px-3 py-2 text-sm text-performance-green">
             {resultado.totalQuestoes} questões importadas
             {resultado.semGabarito > 0 && ` (${resultado.semGabarito} sem gabarito — revise manualmente)`}.
+          </div>
+        )}
+        {resultadoLote && (
+          <div className="mt-3 rounded-lg border border-performance-green/30 bg-performance-green/5 px-3 py-2.5 text-sm">
+            <p className="font-semibold text-performance-green">
+              {resultadoLote.totalSucesso}/{resultadoLote.totalArquivos} arquivos · {resultadoLote.totalQuestoes} questões
+            </p>
+            <div className="mt-2 space-y-1">
+              {resultadoLote.resultados.map((r, i) => (
+                <p key={i} className={`text-xs ${r.ok ? 'text-muted' : 'text-danger'}`}>
+                  {r.ok ? `✓ ${r.arquivo}: ${r.totalQuestoes} questões` : `✕ ${r.arquivo}: ${r.erro}`}
+                </p>
+              ))}
+            </div>
           </div>
         )}
 

@@ -32,15 +32,15 @@ ${texto.slice(0, 48000)}
 }
 
 /**
- * Importa um PDF de prova para o banco de questões reais (públicas).
- * @param {Buffer} pdfBuffer
+ * Importa uma prova a partir do TEXTO (já extraído de PDF, colado pelo admin, etc.)
+ * para o banco de questões reais (públicas). Núcleo reusado pelo PDF e pelo lote.
+ * @param {string} texto
  * @param {object} meta - { banca, orgao, cargo, ano, nivel, titulo, fonteUrl }
  * @returns {{ importedExamId: string, totalQuestoes: number, semGabarito: number }}
  */
-export async function importarProvaPdf(pdfBuffer, meta) {
-  const texto = await extrairTextoPdf(pdfBuffer)
+export async function importarProvaTexto(texto, meta) {
   if (!texto || texto.trim().length < 50) {
-    throw new Error('Não foi possível extrair texto do PDF (pode ser um PDF digitalizado/imagem).')
+    throw new Error('Texto muito curto para extrair questões.')
   }
 
   const { questoes } = await chamarIaJson({ prompt: montarPromptExtracao(texto) })
@@ -92,4 +92,15 @@ export async function importarProvaPdf(pdfBuffer, meta) {
 
   const semGabarito = linhas.filter((l) => !l.resposta_correta).length
   return { importedExamId: provaCat.id, totalQuestoes: linhas.length, semGabarito }
+}
+
+/**
+ * Importa um PDF de prova (extrai o texto e delega para importarProvaTexto).
+ */
+export async function importarProvaPdf(pdfBuffer, meta) {
+  const texto = await extrairTextoPdf(pdfBuffer)
+  if (!texto || texto.trim().length < 50) {
+    throw new Error('Não foi possível extrair texto do PDF (pode ser um PDF digitalizado/imagem).')
+  }
+  return importarProvaTexto(texto, meta)
 }
