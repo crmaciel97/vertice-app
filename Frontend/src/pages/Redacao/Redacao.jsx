@@ -9,6 +9,7 @@ import TemaRedacao from './TemaRedacao.jsx'
 import EnviarRedacaoForm from './EnviarRedacaoForm.jsx'
 import AvaliacaoRedacao from './AvaliacaoRedacao.jsx'
 import ListaRedacoes from './ListaRedacoes.jsx'
+import EvolucaoRedacao from './EvolucaoRedacao.jsx'
 
 // Aba de Redação: IA gera o tema, o aluno escreve (texto direto ou upload de
 // PDF/Word/imagem) e a IA avalia seguindo o modelo de correção extraído do edital
@@ -84,6 +85,8 @@ export default function Redacao() {
             <EnviarRedacaoForm targetExamId={concursoSelecionadoId} essayPromptId={temaAtual?.id} aoAvaliar={aoAvaliar} />
           </>
         )}
+
+        <EvolucaoRedacao redacoes={redacoes} />
 
         <ListaRedacoes redacoes={redacoes} aoSelecionar={setRedacaoSelecionada} aoRemover={remover} />
       </div>
