@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Header from '../Landing/sections/Header.jsx'
 import Footer from '../Landing/sections/Footer.jsx'
 import FundoTec from '../Landing/sections/FundoTec.jsx'
-import { PLANOS, formatarReais, precoMensalNoAnual } from '../../data/planos.js'
+import { PLANOS, formatarReais, precoMensalNoAnual, precoComDesconto, blackFridayAtiva, BLACK_FRIDAY_PERCENTUAL } from '../../data/planos.js'
 import useTituloPagina from '../../hooks/useTituloPagina.js'
 
 const FAQ = [
@@ -32,6 +32,7 @@ const FAQ = [
 export default function Pricing() {
   useTituloPagina('Planos')
   const [anual, setAnual] = useState(true)
+  const bf = blackFridayAtiva()
 
   return (
     <div className="min-h-screen">
@@ -47,6 +48,12 @@ export default function Pricing() {
           <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
             Comece grátis por 14 dias no Performance. Sem cartão de crédito, cancele quando quiser.
           </p>
+
+          {bf && (
+            <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-performance-green/40 bg-performance-green/10 px-4 py-1.5 text-sm font-semibold text-performance-green">
+              🔥 Black Friday — {BLACK_FRIDAY_PERCENTUAL}% off em todos os planos, só em novembro
+            </div>
+          )}
 
           {/* Toggle mensal/anual */}
           <div className="mt-8 inline-flex items-center gap-1 rounded-full border border-slate-2 bg-graphite/60 p-1">
@@ -75,7 +82,10 @@ export default function Pricing() {
         {/* Cards de plano */}
         <div className="mx-auto mt-12 grid max-w-5xl gap-5 md:grid-cols-3">
           {PLANOS.map((p) => {
-            const mensal = anual ? precoMensalNoAnual(p.precoMensal) : p.precoMensal
+            // Base já com Black Friday (quando na janela); depois aplica o fator anual.
+            const base = precoComDesconto(p.precoMensal)
+            const mensal = anual ? precoMensalNoAnual(base) : base
+            const mensalCheio = anual ? precoMensalNoAnual(p.precoMensal) : p.precoMensal
             return (
               <div
                 key={p.id}
@@ -92,6 +102,11 @@ export default function Pricing() {
                 <p className="mt-1 text-sm text-muted">{p.resumo}</p>
 
                 <div className="mt-5">
+                  {bf && (
+                    <p className="font-mono text-xs text-muted">
+                      de <span className="line-through">R$ {formatarReais(mensalCheio)}</span> por
+                    </p>
+                  )}
                   <span className="font-mono text-sm text-muted">R$</span>
                   <span className="font-display text-4xl font-bold">{formatarReais(mensal)}</span>
                   <span className="text-sm text-muted">/mês</span>

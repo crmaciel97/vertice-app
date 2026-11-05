@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { calcularProximaRevisaoSM2 } from '../src/services/sm2.js'
 import { scoreRelevancia, rotuloProcedencia } from '../src/services/bancoQuestoes.js'
 import { calcularProjecaoConclusao, calcularVerticeScore } from '../src/services/motorVertice.js'
+import { precoEfetivo, ehNovembro, PLANOS as PLANOS_ASSINATURA } from '../src/services/planosAssinatura.js'
 
 // ---------------------------------------------------------------------------
 // SM-2 (repetição espaçada)
@@ -110,4 +111,29 @@ test('Vértice Score: fica entre 0 e 100 e pesa os componentes', () => {
   })
   assert.ok(score >= 0 && score <= 100)
   assert.ok(score > 50) // bons componentes => score alto
+})
+
+// ---------------------------------------------------------------------------
+// Preço de assinatura + Black Friday (somente novembro)
+// ---------------------------------------------------------------------------
+test('Black Friday: ehNovembro só é verdadeiro no mês 11', () => {
+  assert.equal(ehNovembro(new Date('2026-11-15T12:00:00')), true)
+  assert.equal(ehNovembro(new Date('2026-10-31T12:00:00')), false)
+  assert.equal(ehNovembro(new Date('2026-12-01T12:00:00')), false)
+})
+
+test('precoEfetivo: aplica 30% off em novembro e preço cheio fora dele', () => {
+  const emNov = new Date('2026-11-10T12:00:00')
+  const foraNov = new Date('2026-06-10T12:00:00')
+  // Performance R$69,90 → 30% off = 48,93
+  assert.equal(precoEfetivo('performance', emNov), 48.93)
+  assert.equal(precoEfetivo('performance', foraNov), 69.9)
+})
+
+test('precoEfetivo: plano inválido retorna null', () => {
+  assert.equal(precoEfetivo('inexistente', new Date('2026-11-10')), null)
+})
+
+test('planos de assinatura têm os três níveis esperados', () => {
+  assert.deepEqual(Object.keys(PLANOS_ASSINATURA).sort(), ['elite', 'essencial', 'performance'])
 })

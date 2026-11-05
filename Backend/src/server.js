@@ -31,6 +31,7 @@ import questoesRoutes from './routes/questoes.js'
 import flashcardsRoutes from './routes/flashcards.js'
 import bizusRoutes from './routes/bizus.js'
 import bancoQuestoesRoutes from './routes/bancoQuestoes.js'
+import assinaturaRoutes from './routes/assinatura.js'
 
 const app = express()
 
@@ -78,6 +79,7 @@ app.use('/questoes', questoesRoutes)
 app.use('/flashcards', flashcardsRoutes)
 app.use('/bizus', bizusRoutes)
 app.use('/banco-questoes', bancoQuestoesRoutes)
+app.use('/assinatura', assinaturaRoutes)
 
 // 404 em JSON para qualquer rota não registrada (antes caía no HTML padrão do Express).
 app.use((req, res) => {

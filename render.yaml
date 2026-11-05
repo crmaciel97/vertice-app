@@ -23,6 +23,13 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      # Pagamento (Asaas) — preencha no painel do Render. ASAAS_API_KEY é a chave de
+      # produção ($aact_prod_...) e ASAAS_WEBHOOK_TOKEN é o token secreto que você também
+      # configura no webhook do Asaas. Nunca versione esses valores.
+      - key: ASAAS_API_KEY
+        sync: false
+      - key: ASAAS_WEBHOOK_TOKEN
+        sync: false
 
   - type: web
     name: vertice-frontend

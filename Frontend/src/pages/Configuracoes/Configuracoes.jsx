@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import EditarPerfil from './EditarPerfil.jsx'
 import CabecalhoPagina from '../../components/CabecalhoPagina.jsx'
 import ConfirmarAcao from '../../components/ConfirmarAcao.jsx'
+import ModalCheckout from '../../components/ModalCheckout.jsx'
+import { PLANOS, precoComDesconto, blackFridayAtiva, BLACK_FRIDAY_PERCENTUAL } from '../../data/planos.js'
 
 const LABEL_PLANO = { trial: 'Trial (Performance completo)', essencial: 'Essencial', performance: 'Performance', elite: 'Elite' }
 
@@ -17,10 +19,27 @@ export default function Configuracoes() {
   const [resetEnviado, setResetEnviado] = useState(false)
   const [enviandoReset, setEnviandoReset] = useState(false)
   const [confirmarSair, setConfirmarSair] = useState(false)
+  const [assinatura, setAssinatura] = useState(null)
+  const [planoCheckout, setPlanoCheckout] = useState(null)
+  const [confirmarCancelar, setConfirmarCancelar] = useState(false)
+  const [msgAssinatura, setMsgAssinatura] = useState('')
+  const bf = blackFridayAtiva()
 
   useEffect(() => {
     api.get('/uso-ia').then(setUso).catch(() => setUso(null))
+    api.get('/assinatura/status').then(setAssinatura).catch(() => setAssinatura(null))
   }, [])
+
+  async function cancelarAssinatura() {
+    setConfirmarCancelar(false)
+    try {
+      await api.post('/assinatura/cancelar')
+      setMsgAssinatura('Assinatura cancelada. Você mantém o acesso até o fim do período já pago.')
+      api.get('/assinatura/status').then(setAssinatura).catch(() => {})
+    } catch (e) {
+      setMsgAssinatura(e.message || 'Não foi possível cancelar agora.')
+    }
+  }
 
   async function enviarResetSenha() {
     if (!usuario?.email) return
@@ -45,7 +64,54 @@ export default function Configuracoes() {
       <div className="card border-slate-2">
         <h2 className="font-display font-semibold">Sua conta</h2>
         <p className="mt-2 text-sm text-muted">{usuario?.email}</p>
-        <p className="mt-1 text-xs text-muted">Plano: {LABEL_PLANO[profile?.plano ?? 'trial']}</p>
+        <p className="mt-1 text-xs text-muted">Plano atual: {LABEL_PLANO[profile?.plano ?? 'trial']}</p>
+      </div>
+
+      {/* Assinatura */}
+      <div className="card mt-6 border-slate-2">
+        <p className="eyebrow">ASSINATURA</p>
+        <h2 className="mt-2 font-display font-semibold">Seu plano</h2>
+
+        {assinatura?.planoPendente && (
+          <p className="mt-3 rounded-lg border border-amber/30 bg-amber/5 px-3 py-2 text-sm text-amber">
+            Pagamento de {LABEL_PLANO[assinatura.planoPendente]} aguardando confirmação. Assim que o pagamento for
+            compensado, seu plano é liberado automaticamente.
+          </p>
+        )}
+
+        {bf && (
+          <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-performance-green/40 bg-performance-green/10 px-3 py-1 text-xs font-semibold text-performance-green">
+            🔥 Black Friday — {BLACK_FRIDAY_PERCENTUAL}% off, só em novembro
+          </p>
+        )}
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {PLANOS.map((p) => {
+            const atual = profile?.plano === p.id
+            const precoFinal = precoComDesconto(p.precoMensal)
+            return (
+              <div key={p.id} className={`rounded-xl border p-3 ${p.destaque ? 'border-performance-green/50' : 'border-slate-2'}`}>
+                <p className="font-display text-sm font-semibold">{p.nome}</p>
+                <p className="mt-1 text-xs text-muted">R$ {precoFinal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/mês</p>
+                <button
+                  onClick={() => setPlanoCheckout({ id: p.id, nome: p.nome, precoExibido: precoFinal })}
+                  disabled={atual}
+                  className="btn-secondary mt-3 w-full text-xs disabled:opacity-50"
+                >
+                  {atual ? 'Plano atual' : 'Assinar'}
+                </button>
+              </div>
+            )
+          })}
+        </div>
+
+        {msgAssinatura && <p className="mt-4 text-sm text-muted">{msgAssinatura}</p>}
+
+        {assinatura?.temAssinatura && (
+          <button onClick={() => setConfirmarCancelar(true)} className="mt-4 text-xs text-muted transition hover:text-danger">
+            Cancelar assinatura
+          </button>
+        )}
       </div>
 
       <div className="mt-6">
@@ -119,6 +185,18 @@ export default function Configuracoes() {
         aoConfirmar={logout}
         aoCancelar={() => setConfirmarSair(false)}
       />
+
+      <ConfirmarAcao
+        aberto={confirmarCancelar}
+        titulo="Cancelar assinatura"
+        mensagem="A cobrança recorrente é cancelada. Você mantém o acesso até o fim do período já pago. Seus dados não são apagados."
+        textoConfirmar="Cancelar assinatura"
+        perigo
+        aoConfirmar={cancelarAssinatura}
+        aoCancelar={() => setConfirmarCancelar(false)}
+      />
+
+      <ModalCheckout plano={planoCheckout} aoFechar={() => setPlanoCheckout(null)} />
     </div>
   )
 }
