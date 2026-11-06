@@ -6,6 +6,7 @@ import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import PainelModeloEstudo from './PainelModeloEstudo.jsx'
+import { corDisciplina, MARCA_ATIVIDADE } from './coresAgenda.js'
 
 const DIAS = [
   { valor: 1, label: 'Segunda' },
@@ -89,10 +90,16 @@ export default function Cronograma() {
     return blocos.find((b) => b.dia_semana === dia && b.hora_inicio.slice(0, 5) === hora)
   }
 
+  // Nome da disciplina de um bloco de estudo (ou null), para colorir a célula por matéria.
+  function materiaDoBloco(bloco) {
+    if (!bloco || bloco.categoria !== 'estudo') return null
+    return bloco.syllabus_items?.syllabus_subjects?.nome ?? bloco.syllabus_subjects?.nome ?? null
+  }
+
   function labelBloco(bloco) {
     if (!bloco) return null
     if (bloco.categoria === 'estudo' && (bloco.syllabus_items || bloco.syllabus_subjects || bloco.tipo_atividade)) {
-      const materia = bloco.syllabus_items?.syllabus_subjects?.nome ?? bloco.syllabus_subjects?.nome
+      const materia = materiaDoBloco(bloco)
       const tipo = TIPOS_ATIVIDADE.find((t) => t.valor === bloco.tipo_atividade)?.label
       return [materia, tipo].filter(Boolean).join(' · ') || infoCategoria(bloco.categoria).label
     }
@@ -199,7 +206,18 @@ export default function Cronograma() {
         )}
       </div>
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-slate">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted">
+        <span className="font-mono uppercase tracking-wide">Atividades:</span>
+        {Object.values(MARCA_ATIVIDADE).map((a) => (
+          <span key={a.label} className="inline-flex items-center gap-1">
+            <span>{a.icone}</span>
+            {a.label}
+          </span>
+        ))}
+        <span className="text-muted/70">Cada disciplina tem sua própria cor.</span>
+      </div>
+
+      <div className="mt-4 overflow-x-auto rounded-xl border border-slate">
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr>
@@ -225,14 +243,31 @@ export default function Cronograma() {
                   const categoriaInfo = bloco ? infoCategoria(bloco.categoria) : null
                   const estaDetalhando = detalheEstudo?.dia === d.valor && detalheEstudo?.hora === hora
                   const label = bloco ? labelBloco(bloco) : ''
+
+                  // Bloco de estudo com disciplina: cor própria por matéria + ícone da
+                  // atividade (Teoria/Questões/Revisão/Simulado), em vez do verde uniforme.
+                  const materia = materiaDoBloco(bloco)
+                  const corMateria = materia ? corDisciplina(materia) : null
+                  const marcaAtiv = bloco ? MARCA_ATIVIDADE[bloco.tipo_atividade] : null
+
+                  // Estilo final da célula: cor da disciplina quando houver; senão, a cor
+                  // da categoria custom (corHex); senão, a classe da categoria padrão.
+                  const estiloInline = corMateria
+                    ? { backgroundColor: corMateria.backgroundColor, borderColor: corMateria.borderColor, color: corMateria.color }
+                    : categoriaInfo?.corHex
+                      ? { backgroundColor: `${categoriaInfo.corHex}33` }
+                      : undefined
+                  const classeCategoria = corMateria ? 'border' : (categoriaInfo?.cor ?? 'hover:bg-slate/40')
+
                   return (
                     <td key={chaveCel} className="relative border-b border-slate p-0.5">
                       <button
                         onClick={() => setCelulaAberta(celulaAberta === chaveCel ? null : chaveCel)}
                         title={bloco?.protegido ? `${label} (protegido)` : label || undefined}
-                        className={`flex h-9 w-24 items-center justify-center rounded px-1.5 text-center text-[10px] font-medium leading-tight transition ${categoriaInfo?.cor ?? 'hover:bg-slate/40'} ${bloco?.protegido ? 'ring-1 ring-amber' : ''}`}
-                        style={categoriaInfo?.corHex ? { backgroundColor: `${categoriaInfo.corHex}33` } : undefined}
+                        className={`flex h-9 w-24 flex-col items-center justify-center gap-0.5 rounded px-1.5 text-center text-[10px] font-medium leading-tight transition ${classeCategoria} ${bloco?.protegido ? 'ring-1 ring-amber' : ''}`}
+                        style={estiloInline}
                       >
+                        {marcaAtiv && <span className="text-[11px] leading-none">{marcaAtiv.icone}</span>}
                         <span className="line-clamp-2 break-words">{label}</span>
                       </button>
 

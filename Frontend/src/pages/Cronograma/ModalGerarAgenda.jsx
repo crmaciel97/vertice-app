@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
 import { cronogramaApi } from '../../services/cronogramaApi.js'
+import Portal from '../../components/Portal.jsx'
 
 const DIAS = [
   { valor: 1, label: 'Seg' },
@@ -106,6 +107,7 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
   }
 
   return (
+    <Portal>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 p-4">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-2 bg-graphite p-6">
         {resultado ? (
@@ -317,5 +319,6 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
         )}
       </div>
     </div>
+    </Portal>
   )
 }

@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
+import Portal from './Portal.jsx'
 
 // Modal de confirmação com a identidade da marca, substituindo o window.confirm nativo
 // (caixa cinza do navegador que quebra o visual). Fecha no Esc e no clique fora.
+// Renderizado via Portal pra ficar sempre centralizado (ver Portal.jsx).
 //
 // Uso: controle `aberto` no pai; `aoConfirmar` executa a ação; `perigo` pinta o botão
 // de confirmação em vermelho para ações destrutivas.
@@ -29,6 +31,7 @@ export default function ConfirmarAcao({
   if (!aberto) return null
 
   return (
+    <Portal>
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 animate-fade-in bg-obsidian/80 backdrop-blur-sm" onClick={aoCancelar} />
       <div role="dialog" aria-modal="true" className="card relative w-full max-w-sm animate-fade-up border-slate-2 shadow-2xl">
@@ -51,5 +54,6 @@ export default function ConfirmarAcao({
         </div>
       </div>
     </div>
+    </Portal>
   )
 }

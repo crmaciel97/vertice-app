@@ -90,6 +90,34 @@
   .prose-vertice strong {
     @apply font-semibold text-offwhite;
   }
+  .prose-vertice em {
+    @apply italic text-offwhite/90;
+  }
+  .prose-vertice del {
+    @apply text-muted line-through;
+  }
+  .prose-vertice a {
+    @apply text-electric-cyan underline underline-offset-2 hover:brightness-110;
+  }
+  .prose-vertice blockquote {
+    @apply my-2 border-l-2 border-performance-green/40 pl-3 text-muted;
+  }
+  /* Fórmulas em destaque ($$...$$): respiram e rolam na horizontal se forem largas,
+     em vez de estourar a largura do balão de resposta. */
+  .prose-vertice .katex-display {
+    @apply my-3 overflow-x-auto overflow-y-hidden py-1;
+  }
+  /* Tabelas do GFM (ex.: comparação de métodos de resolução). */
+  .prose-vertice table {
+    @apply my-3 w-full border-collapse overflow-hidden rounded-lg text-sm;
+  }
+  .prose-vertice th,
+  .prose-vertice td {
+    @apply border border-slate px-3 py-1.5 text-left;
+  }
+  .prose-vertice th {
+    @apply bg-obsidian/60 font-semibold text-offwhite;
+  }
   .prose-vertice ul,
   .prose-vertice ol {
     @apply mb-2 ml-5 space-y-1 last:mb-0;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../services/api.js'
 import { formatarReais } from '../data/planos.js'
+import Portal from './Portal.jsx'
 
 // Modal de checkout: coleta o CPF (obrigatório pro Asaas gerar PIX/boleto), chama
 // POST /assinatura/checkout e redireciona o aluno pra página de pagamento do Asaas
@@ -53,6 +54,7 @@ export default function ModalCheckout({ plano, aoFechar }) {
   }
 
   return (
+    <Portal>
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div className="absolute inset-0 animate-fade-in bg-obsidian/80 backdrop-blur-sm" onClick={() => !enviando && aoFechar?.()} />
       <div role="dialog" aria-modal="true" className="card relative w-full max-w-sm animate-fade-up border-slate-2 shadow-2xl">
@@ -98,5 +100,6 @@ export default function ModalCheckout({ plano, aoFechar }) {
         </p>
       </div>
     </div>
+    </Portal>
   )
 }
