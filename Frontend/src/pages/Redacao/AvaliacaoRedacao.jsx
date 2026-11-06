@@ -1,4 +1,35 @@
-export default function AvaliacaoRedacao({ redacao, aoFechar }) {
+import { useEffect, useState } from 'react'
+import { redacaoApi } from '../../services/redacaoApi.js'
+
+export default function AvaliacaoRedacao({ redacao: redacaoInicial, aoFechar }) {
+  const [redacao, setRedacao] = useState(redacaoInicial)
+  // Se abrir outra redação, troca o estado local.
+  useEffect(() => setRedacao(redacaoInicial), [redacaoInicial])
+
+  // Auto-atualização: enquanto a redação está "avaliando" (a correção pode ter
+  // estourado o tempo da requisição no Render, mas termina de gravar no banco logo
+  // depois), buscamos o resultado a cada 4s — o aluno não precisa mais recarregar a
+  // página na mão (era o que o aviso pedia).
+  useEffect(() => {
+    if (redacao?.status !== 'avaliando') return
+    let ativo = true
+    const timer = setInterval(async () => {
+      try {
+        const atualizada = await redacaoApi.obter(redacao.id)
+        if (ativo && atualizada?.status !== 'avaliando') {
+          setRedacao(atualizada)
+          clearInterval(timer)
+        }
+      } catch {
+        // rede instável: mantém o loop, tenta de novo no próximo tick
+      }
+    }, 4000)
+    return () => {
+      ativo = false
+      clearInterval(timer)
+    }
+  }, [redacao?.status, redacao?.id])
+
   const avaliacao = redacao.essay_evaluations?.[0]
 
   // Sem isso, uma redação com status "erro" (a IA falhou ao avaliar) ou "avaliando"
@@ -18,7 +49,7 @@ export default function AvaliacaoRedacao({ redacao, aoFechar }) {
         <p className="mt-3 text-sm text-muted">
           {redacao.status === 'erro'
             ? 'A avaliação desta redação falhou (erro da IA ao processar). Envie uma nova redação para tentar de novo.'
-            : 'Esta redação ainda está sendo avaliada — aguarde e recarregue a página.'}
+            : 'Esta redação ainda está sendo avaliada — buscando o resultado automaticamente, aguarde alguns segundos…'}
         </p>
         <details className="mt-4 border-t border-slate pt-3">
           <summary className="cursor-pointer text-xs text-electric-cyan hover:underline">Ver texto enviado</summary>

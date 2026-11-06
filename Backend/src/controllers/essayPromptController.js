@@ -4,12 +4,41 @@ import { debitarCreditos, LimiteIaAtingidoError } from '../services/creditosIa.j
 
 const CUSTO_CREDITOS_TEMA = 5
 
+// Ângulos de enunciado para forçar variedade: sem isso a IA começava QUASE SEMPRE com
+// "A importância de..." (reclamação do usuário). Sorteamos um ângulo e proibimos o clichê.
+const ANGULOS_TEMA = [
+  'os desafios e os limites de',
+  'os impactos de',
+  'em que medida o Estado deve intervir em',
+  'o papel da tecnologia diante de',
+  'caminhos para enfrentar',
+  'os dilemas éticos de',
+  'tensão entre liberdade individual e interesse coletivo em',
+  'as consequências sociais de',
+]
+
 function montarPromptTema({ tipoRedacao, orgao, cargo, banca }) {
-  return `Gere um tema de redação inédito no estilo ${tipoRedacao || 'dissertativo-argumentativo'}, adequado a um concurso público
-${orgao ? `do órgão ${orgao}` : ''}${cargo ? ` para o cargo ${cargo}` : ''}${banca ? ` (banca ${banca})` : ''}.
-Responda em JSON no formato: { "tema": "título/comando da proposta de redação", "coletanea": "1 a 3 textos motivadores curtos, separados por quebra de linha, como costuma vir em provas de concurso" }
-O tema deve ser atual, relevante para a administração pública ou a área do cargo, e permitir defesa de ponto de vista.
-Responda SOMENTE com o JSON.`
+  const angulo = ANGULOS_TEMA[Math.floor(Math.random() * ANGULOS_TEMA.length)]
+  const ano = new Date().getFullYear()
+
+  return `Você é um elaborador de provas de redação de concursos públicos. Gere UM tema inédito e instigante,
+no estilo ${tipoRedacao || 'dissertativo-argumentativo'}, para concurso público${orgao ? ` do órgão ${orgao}` : ''}${cargo ? ` (cargo: ${cargo})` : ''}${banca ? `, banca ${banca}` : ''}.
+
+REGRAS OBRIGATÓRIAS DO TEMA:
+- NÃO comece o título com "A importância de" nem com "A importância da/do" — isso é proibido e soa amador.
+- Evite também "Os desafios da sociedade moderna" e outros clichês genéricos.
+- Enquadre o tema por este ângulo: "${angulo} ...". Ex.: "${angulo.charAt(0).toUpperCase() + angulo.slice(1)} ... na sociedade brasileira".
+- Prefira recortes ATUAIS e concretos (debates de ${ano - 1}-${ano}): ex. regulação de inteligência artificial,
+  desinformação, saúde mental, crise climática, trabalho por aplicativos, privacidade de dados, inclusão.
+- O tema deve ser polêmico o suficiente para permitir TESE e defesa de ponto de vista — não um tema de senso comum.
+- Adeque ao universo do cargo/órgão quando fizer sentido (ex.: defesa, segurança, fiscalização).
+
+COLETÂNEA (textos motivadores): produza 2 ou 3 fragmentos CURTOS e DE GÊNEROS DIFERENTES (ex.: um trecho de reportagem
+com dado numérico plausível; uma fala/citação; um fragmento de lei ou dado de pesquisa). Devem dialogar entre si e dar
+repertório real, sem se repetir. Não invente fontes específicas falsas; use formulações genéricas ("segundo pesquisa recente...").
+
+Responda SOMENTE com JSON válido no formato:
+{ "tema": "comando completo da proposta (1 a 2 frases)", "coletanea": "os fragmentos, separados por uma linha em branco" }`
 }
 
 // Gera um tema de redação novo via IA, adaptado ao tipo de redação e ao órgão/cargo/
@@ -30,6 +59,8 @@ export async function gerarTema(req, res) {
     const { json } = await chamarIaJson({
       prompt: montarPromptTema({ tipoRedacao: modelo?.tipo_redacao, orgao: concurso?.orgao, cargo: concurso?.cargo, banca: concurso?.banca }),
       modelo: 'gpt-4o-mini',
+      // Temperatura mais alta → mais variedade de tema (menos repetição do mesmo clichê).
+      temperatura: 0.9,
     })
 
     if (!json.tema) return res.status(502).json({ erro: 'A IA não retornou um tema válido. Tente novamente.' })
