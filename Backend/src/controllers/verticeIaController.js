@@ -1,9 +1,10 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
-import { chamarIaTexto, IaNaoConfiguradaError } from '../services/ia.js'
+import { chamarIaTexto, chamarIaTextoComImagem, IaNaoConfiguradaError } from '../services/ia.js'
 import { debitarCreditos, LimiteIaAtingidoError } from '../services/creditosIa.js'
 import { extrairTextoPdf } from '../services/extrairTextoPdf.js'
 
 const CUSTO_CREDITOS_CHAT = 2
+const MIMES_IMAGEM = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp']
 
 const INSTRUCOES_POR_MODO = {
   dica: 'Dê uma DICA para o usuário resolver sozinho — não entregue a resposta. Aponte o caminho ou o conceito-chave envolvido.',
@@ -13,9 +14,13 @@ const INSTRUCOES_POR_MODO = {
   ensinar_do_zero: 'Explique o assunto do zero, como se o usuário nunca tivesse visto isso antes, antes de tocar na questão específica.',
 }
 
-function montarPrompt({ modo, pergunta, textoAnexo, concurso }) {
+function montarPrompt({ modo, pergunta, textoAnexo, concurso, temImagem }) {
   const instrucao = INSTRUCOES_POR_MODO[modo]
   const contexto = textoAnexo ? `\n\nMATERIAL ANEXADO PELO USUÁRIO:\n"""${textoAnexo.slice(0, 20000)}"""` : ''
+  // Quando o anexo é uma IMAGEM (print/foto da questão), o modelo vê a imagem direto.
+  const contextoImagem = temImagem
+    ? '\n\nO USUÁRIO ANEXOU UMA IMAGEM (print ou foto da questão). LEIA a imagem com atenção: enunciado, dados, figura e TODAS as alternativas. Resolva EXATAMENTE a questão da imagem — não invente outra questão. Se algo na imagem estiver ilegível, diga claramente o que não deu para ler em vez de chutar.'
+    : ''
   // Contexto de concurso (item 5 do feedback): sem isso, a IA respondia perguntas de
   // forma genérica sem saber pra qual banca/cargo o aluno está se preparando — relevante
   // sobretudo em Direito, onde bancas diferentes cobram ênfases diferentes.
@@ -66,7 +71,7 @@ FORMATAÇÃO DA RESPOSTA (siga à risca — é o que torna a explicação fácil
   { "tipo": "retangulo", "base": 8, "altura": 3 }
   { "tipo": "quadrado", "lado": 5 }
   Use SOMENTE esses tipos e medidas numéricas. Não invente outros tipos de figura.
-- Termine com uma linha "**Resposta:** ..." quando a questão tiver uma resposta objetiva.${contextoConcurso}
+- Termine com uma linha "**Resposta:** ..." quando a questão tiver uma resposta objetiva.${contextoConcurso}${contextoImagem}
 
 PERGUNTA DO USUÁRIO:
 """${pergunta}"""${contexto}`
@@ -86,8 +91,12 @@ export async function chat(req, res) {
   }
 
   try {
+    // Separa anexo de imagem (print/foto de questão) de anexo de PDF. A imagem vai
+    // DIRETO pro modelo com visão — o erro antigo era mandar a imagem pro extrator de
+    // PDF, que falhava e a IA acabava respondendo uma questão que não era a da foto.
+    const ehImagem = req.file && MIMES_IMAGEM.includes(req.file.mimetype)
     let textoAnexo = null
-    if (req.file) {
+    if (req.file && !ehImagem) {
       textoAnexo = await extrairTextoPdf(req.file.buffer)
     }
 
@@ -104,7 +113,11 @@ export async function chat(req, res) {
 
     await debitarCreditos(req.usuario.id, CUSTO_CREDITOS_CHAT)
 
-    const { texto } = await chamarIaTexto({ prompt: montarPrompt({ modo, pergunta: pergunta ?? '(ver anexo)', textoAnexo, concurso }) })
+    const prompt = montarPrompt({ modo, pergunta: pergunta ?? '(ver imagem/anexo)', textoAnexo, concurso, temImagem: ehImagem })
+
+    const { texto } = ehImagem
+      ? await chamarIaTextoComImagem({ prompt, base64: req.file.buffer.toString('base64'), mimeType: req.file.mimetype })
+      : await chamarIaTexto({ prompt })
 
     const { data: interacao } = await supabaseAdmin
       .from('ai_interactions')

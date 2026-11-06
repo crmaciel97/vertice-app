@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import Logo, { Simbolo } from './Logo.jsx'
+import Logo from './Logo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icone from './Icone.jsx'
 
@@ -180,7 +180,6 @@ export default function LayoutApp() {
             <Icone nome="menu" className="h-5 w-5" />
             Menu
           </button>
-          <Simbolo size={24} />
           <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-gradient text-xs font-bold text-obsidian">
             {iniciais(nome, email)}
           </span>

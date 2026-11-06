@@ -57,6 +57,15 @@ export default function Simulados() {
   // respondido.
   async function abrirDetalhe(simulado) {
     setErroDetalhe(null)
+    // Simulado registrado manualmente (nota digitada à mão, sem as questões no sistema):
+    // não há o que rever questão a questão. Em vez de bater no endpoint e levar um 404
+    // vermelho de "erro", explicamos com calma o que dá pra fazer.
+    if (simulado.tipo === 'registro_externo') {
+      setErroDetalhe(
+        'Este simulado foi registrado manualmente (só a nota). Para rever questão a questão, com sua resposta e a resolução, gere um simulado pela IA aqui no Vértice.',
+      )
+      return
+    }
     setCarregandoDetalhe(simulado.id)
     try {
       const { questoes } = await simuladosIaApi.obterDetalhe(simulado.id)
@@ -160,8 +169,19 @@ export default function Simulados() {
                   onClick={() => abrirDetalhe(s)}
                   className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-2 px-4 py-3 transition hover:border-electric-cyan/40"
                 >
-                  <div>
-                    <p className="text-sm font-medium">{s.nome}</p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-medium">{s.nome}</p>
+                      {s.tipo === 'registro_externo' ? (
+                        <span className="shrink-0 rounded-full border border-slate-2 px-2 py-0.5 font-mono text-[9px] text-muted">
+                          manual
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-full border border-electric-cyan/30 px-2 py-0.5 font-mono text-[9px] text-electric-cyan">
+                          rever questões
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-muted">{new Date(`${s.data_realizado}T00:00:00`).toLocaleDateString('pt-BR')}</p>
                   </div>
                   <div className="flex items-center gap-4">

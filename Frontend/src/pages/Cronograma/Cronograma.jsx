@@ -18,14 +18,20 @@ const DIAS = [
   { valor: 0, label: 'Domingo' },
 ]
 
+// Decisão de cor (pedido do usuário): só as DISCIPLINAS ganham cor (cada uma a sua, via
+// corDisciplina) — é nelas que o olho deve pousar. As demais atividades da rotina
+// (trabalho, sono, refeição, treino, família...) ficam em CINZA CHUMBO neutro, pra não
+// competir com o estudo. Quem quiser pode criar uma categoria custom com cor própria
+// (custom_categories.cor_hex), que então prevalece sobre o cinza.
+const CINZA_CHUMBO = 'bg-slate-2 text-muted'
 const CATEGORIAS_PADRAO = {
   estudo: { label: 'Estudo', cor: 'bg-performance-green/20 text-performance-green' },
-  trabalho: { label: 'Trabalho', cor: 'bg-electric-cyan/20 text-electric-cyan' },
-  sono: { label: 'Sono', cor: 'bg-slate-2 text-muted' },
-  refeicao: { label: 'Refeição', cor: 'bg-amber/20 text-amber' },
-  treino: { label: 'Treino', cor: 'bg-danger/20 text-danger' },
-  familia: { label: 'Família', cor: 'bg-graphite text-offwhite' },
-  religiao: { label: 'Religião', cor: 'bg-graphite text-offwhite' },
+  trabalho: { label: 'Trabalho', cor: CINZA_CHUMBO },
+  sono: { label: 'Sono', cor: CINZA_CHUMBO },
+  refeicao: { label: 'Refeição', cor: CINZA_CHUMBO },
+  treino: { label: 'Treino', cor: CINZA_CHUMBO },
+  familia: { label: 'Família', cor: CINZA_CHUMBO },
+  religiao: { label: 'Religião', cor: CINZA_CHUMBO },
   livre: { label: 'Livre', cor: 'bg-transparent text-muted' },
 }
 

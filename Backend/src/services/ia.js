@@ -84,4 +84,30 @@ export async function transcreverImagem({ base64, mimeType, prompt }) {
   return { texto: resposta.choices[0]?.message?.content ?? '', usoTokens: resposta.usage }
 }
 
+// Chat com imagem anexada (GPT-4o Vision) — usado quando o aluno cola o PRINT/FOTO de
+// uma questão no Vértice IA. Diferente de transcreverImagem, aqui o modelo RESOLVE a
+// questão olhando a imagem direto (vê o enunciado, as alternativas, a figura geométrica,
+// o gráfico), em vez de a gente tentar extrair texto de uma imagem (que falhava: o
+// controller mandava a imagem pro pdf-parse e a IA respondia uma questão inventada).
+// `detail: 'high'` faz o modelo ler bem texto pequeno de enunciado.
+export async function chamarIaTextoComImagem({ prompt, base64, mimeType, temperatura = 0.4 }) {
+  garantirConfigurada()
+
+  const resposta = await client.chat.completions.create({
+    model: MODELO_QUALIDADE,
+    temperature: temperatura,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: prompt },
+          { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}`, detail: 'high' } },
+        ],
+      },
+    ],
+  })
+
+  return { texto: resposta.choices[0]?.message?.content ?? '', usoTokens: resposta.usage }
+}
+
 export { MODELO_PADRAO, MODELO_QUALIDADE }

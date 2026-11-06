@@ -84,8 +84,9 @@ export default function CardProjecaoConclusao({ projecao }) {
           </p>
         )}
         <p className="mt-3 text-[11px] text-muted">
-          Estimativa baseada no seu planejamento (você ainda não tem semanas de estudo registradas). Conforme você estudar,
-          a projeção passa a usar sua velocidade real.
+          {projecao.projecaoPeloCronograma?.produtividadeEhEstimada
+            ? 'Estimativa inicial baseada nas horas que você planejou e num ritmo de referência. Assim que você registrar sessões de estudo, a projeção passa a usar a sua velocidade real.'
+            : 'Estimativa baseada no seu planejamento (você ainda não tem semanas de estudo registradas). Conforme você estudar, a projeção passa a usar sua velocidade real.'}
         </p>
       </div>
     )

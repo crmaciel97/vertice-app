@@ -90,18 +90,21 @@ export async function definirProtegido(req, res) {
 // agenda automática (a que horas o aluno de fato começa/termina de estudar no dia, se
 // sábado/domingo entram no pool de slots). Ver migração 012.
 export async function definirPreferenciasHorario(req, res) {
-  const { horaInicioEstudo, horaFimEstudo, incluirFimDeSemana } = req.body
+  const { horaInicioEstudo, horaFimEstudo, incluirFimDeSemana, horaInicioEstudoFds, horaFimEstudoFds } = req.body
 
   const atualizacao = {}
   if (horaInicioEstudo !== undefined) atualizacao.hora_inicio_estudo = horaInicioEstudo
   if (horaFimEstudo !== undefined) atualizacao.hora_fim_estudo = horaFimEstudo
   if (incluirFimDeSemana !== undefined) atualizacao.incluir_fim_de_semana = !!incluirFimDeSemana
+  // Janela de fim de semana (opcional): null/'' limpa e faz o gerador reusar a de dia útil.
+  if (horaInicioEstudoFds !== undefined) atualizacao.hora_inicio_estudo_fds = horaInicioEstudoFds || null
+  if (horaFimEstudoFds !== undefined) atualizacao.hora_fim_estudo_fds = horaFimEstudoFds || null
 
   const { data, error } = await supabaseAdmin
     .from('profiles')
     .update(atualizacao)
     .eq('id', req.usuario.id)
-    .select('hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana')
+    .select('hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana, hora_inicio_estudo_fds, hora_fim_estudo_fds')
     .single()
 
   if (error) return res.status(500).json({ erro: error.message })

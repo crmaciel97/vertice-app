@@ -45,6 +45,9 @@ Avalie rigorosamente como um corretor de banca faria. Responda em JSON EXATAMENT
   ],
   "pontosFortes": ["...", "..."],
   "pontosFracos": ["...", "..."],
+  "errosDestacados": [
+    { "trecho": "copie AQUI o trecho EXATO do texto do aluno que tem o erro", "tipo": "gramatical", "explicacao": "o que está errado e como corrigir", "correcao": "o trecho já corrigido" }
+  ],
   "sugestoes": "Texto corrido com sugestões concretas de melhoria para a próxima redação."
 }
 
@@ -53,7 +56,8 @@ REGRAS:
 2. "notaFinal" é a soma das notas por critério.
 3. Seja específico nos comentários — cite trechos ou problemas concretos do texto, não generalidades.
 4. Se o texto ultrapassar ou ficar muito abaixo do limite de linhas/palavras informado, penalize e mencione isso em "pontosFracos".
-5. Responda SOMENTE com o JSON, sem texto antes ou depois, sem markdown.`
+5. "errosDestacados": liste os erros CONCRETOS encontrados no texto, um por objeto. O campo "trecho" deve ser uma CÓPIA LITERAL e exata de um pedaço do texto do aluno (as mesmas palavras, mesma grafia do erro), curto (poucas palavras), para o sistema conseguir localizar e pintar de vermelho no texto. Priorize erros "tipo": "gramatical" (ortografia, concordância, regência, pontuação, crase) e "tipo": "coesao" (coesão/coerência, conectivos, repetição, ambiguidade). Inclua no máximo 25 erros, os mais relevantes. Se não houver erros de um tipo, não invente. NUNCA altere o texto no campo "trecho" — ele precisa bater exatamente com o original.
+6. Responda SOMENTE com o JSON, sem texto antes ou depois, sem markdown.`
 }
 
 async function obterModeloComConcurso(userId, targetExamId) {
@@ -144,6 +148,7 @@ export async function enviarRedacao(req, res) {
         avaliacao_por_criterio: json.avaliacaoPorCriterio,
         pontos_fortes: json.pontosFortes ?? [],
         pontos_fracos: json.pontosFracos ?? [],
+        erros_destacados: Array.isArray(json.errosDestacados) ? json.errosDestacados : [],
         sugestoes: json.sugestoes ?? null,
       })
       .select()

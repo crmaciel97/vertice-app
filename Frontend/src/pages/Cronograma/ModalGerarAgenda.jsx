@@ -33,6 +33,11 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
   const [horaInicioEstudo, setHoraInicioEstudo] = useState((perfil?.hora_inicio_estudo ?? '06:00').slice(0, 5))
   const [horaFimEstudo, setHoraFimEstudo] = useState((perfil?.hora_fim_estudo ?? '23:00').slice(0, 5))
   const [incluirFimDeSemana, setIncluirFimDeSemana] = useState(perfil?.incluir_fim_de_semana ?? true)
+  // Horário diferente no fim de semana (opcional). Começa ligado se o perfil já tiver
+  // uma janela de FDS salva; senão fica desligado e o FDS usa a mesma janela da semana.
+  const [horarioFdsDiferente, setHorarioFdsDiferente] = useState(!!(perfil?.hora_inicio_estudo_fds || perfil?.hora_fim_estudo_fds))
+  const [horaInicioFds, setHoraInicioFds] = useState((perfil?.hora_inicio_estudo_fds ?? '08:00').slice(0, 5))
+  const [horaFimFds, setHoraFimFds] = useState((perfil?.hora_fim_estudo_fds ?? '20:00').slice(0, 5))
   const [blocos, setBlocos] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [gerando, setGerando] = useState(false)
@@ -40,7 +45,14 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
   const [resultado, setResultado] = useState(null)
 
   const horasDoDia = gerarHorasDoDia(horaInicioEstudo, horaFimEstudo)
+  const usaJanelaFds = incluirFimDeSemana && horarioFdsDiferente
+  const horasFimDeSemana = usaJanelaFds ? gerarHorasDoDia(horaInicioFds, horaFimFds) : horasDoDia
   const diasConsiderados = incluirFimDeSemana ? DIAS : DIAS.filter((d) => d.valor !== 0 && d.valor !== 6)
+  // União das faixas de hora pra montar as linhas da grade; cada célula só aparece se a
+  // hora cabe na janela daquele tipo de dia (útil x fim de semana).
+  const linhasHora = Array.from(new Set([...horasDoDia, ...horasFimDeSemana])).sort()
+  const ehFds = (dia) => dia === 0 || dia === 6
+  const horaValidaNoDia = (dia, hora) => (ehFds(dia) ? horasFimDeSemana : horasDoDia).includes(hora)
 
   useEffect(() => {
     cronogramaApi.listar().then((lista) => {
@@ -50,7 +62,15 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
   }, [])
 
   async function confirmarPerguntas() {
-    await modelosEstudoApi.definirPreferenciasHorario({ horaInicioEstudo, horaFimEstudo, incluirFimDeSemana })
+    await modelosEstudoApi.definirPreferenciasHorario({
+      horaInicioEstudo,
+      horaFimEstudo,
+      incluirFimDeSemana,
+      // só envia janela de FDS quando o aluno optou por horário diferente E inclui o FDS;
+      // caso contrário manda null pra limpar e o gerador reusa a janela de dia útil.
+      horaInicioEstudoFds: incluirFimDeSemana && horarioFdsDiferente ? horaInicioFds : null,
+      horaFimEstudoFds: incluirFimDeSemana && horarioFdsDiferente ? horaFimFds : null,
+    })
     setEtapa('bloqueios')
   }
 
@@ -87,7 +107,11 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
   }
 
   const slotsBloqueados = blocos.filter((b) => b.protegido).length
-  const totalSlots = diasConsiderados.length * horasDoDia.length
+  // Conta só as células válidas (hora dentro da janela daquele tipo de dia).
+  const totalSlots = diasConsiderados.reduce(
+    (soma, d) => soma + linhasHora.filter((hora) => horaValidaNoDia(d.valor, hora)).length,
+    0,
+  )
   const slotsLivres = totalSlots - slotsBloqueados
   const conflito = slotsLivres < horasSemanais
   const horasFaltantes = Math.max(0, horasSemanais - slotsLivres)
@@ -221,6 +245,48 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
               </div>
             </div>
 
+            {incluirFimDeSemana && (
+              <div className="mt-5 rounded-lg border border-slate-2 p-3">
+                <label className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={horarioFdsDiferente}
+                    onChange={(e) => setHorarioFdsDiferente(e.target.checked)}
+                    className="h-4 w-4 rounded accent-performance-green"
+                  />
+                  <span className="text-sm font-medium text-offwhite">No fim de semana meu horário é diferente</span>
+                </label>
+                {horarioFdsDiferente && (
+                  <div className="mt-3 flex items-center gap-3">
+                    <span className="text-xs text-muted">Sáb/Dom das</span>
+                    <select
+                      value={horaInicioFds}
+                      onChange={(e) => setHoraInicioFds(e.target.value)}
+                      className="rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite"
+                    >
+                      {OPCOES_HORA.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-sm text-muted">até</span>
+                    <select
+                      value={horaFimFds}
+                      onChange={(e) => setHoraFimFds(e.target.value)}
+                      className="rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite"
+                    >
+                      {OPCOES_HORA.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+
             {erro && <p className="mt-3 text-xs text-danger">{erro}</p>}
 
             <button onClick={confirmarPerguntas} className="btn-primary mt-6 w-full">
@@ -261,10 +327,15 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
                       </tr>
                     </thead>
                     <tbody>
-                      {horasDoDia.map((hora) => (
+                      {linhasHora.map((hora) => (
                         <tr key={hora}>
                           <td className="sticky left-0 z-10 bg-graphite p-1 font-mono text-muted">{hora}</td>
                           {diasConsiderados.map((d) => {
+                            // Fora da janela daquele tipo de dia: célula inerte (o aluno não
+                            // estuda nesse horário naquele dia), mostrada esmaecida.
+                            if (!horaValidaNoDia(d.valor, hora)) {
+                              return <td key={d.valor} className="p-0.5"><div className="h-5 w-full rounded bg-obsidian/40" /></td>
+                            }
                             const bloqueado = estaBloqueado(d.valor, hora)
                             const ocupadoNaoProtegido = !bloqueado && temBlocoNaoProtegido(d.valor, hora)
                             return (

@@ -21,18 +21,34 @@ const DIAS_SEM_FIM_DE_SEMANA = [1, 2, 3, 4, 5] // só dias úteis
 // de esgotar um dia inteiro antes de passar pro próximo. Bug anterior: dia como loop
 // externo fazia o gerador consumir só domingo+segunda quando a meta de horas era
 // baixa, já que ele parava assim que atingia a quantidade necessária de blocos.
+const EH_FIM_DE_SEMANA = (dia) => dia === 0 || dia === 6
+
 function listarSlotsLivres(blocosExistentes, preferencias = {}) {
   const protegidos = new Set(
     (blocosExistentes ?? []).filter((b) => b.protegido).map((b) => `${b.dia_semana}-${b.hora_inicio.slice(0, 5)}`),
   )
 
-  const horasDoDia = gerarHorasDoDia(preferencias.horaInicioEstudo, preferencias.horaFimEstudo)
+  // Janela de horário: a de fim de semana pode ser diferente da de dia útil (o aluno
+  // costuma ter outra rotina no sábado/domingo). Quando as horas de FDS não foram
+  // definidas, reusa a janela de dia de semana.
+  const horasDiaUtil = gerarHorasDoDia(preferencias.horaInicioEstudo, preferencias.horaFimEstudo)
+  const temJanelaFds = preferencias.horaInicioEstudoFds || preferencias.horaFimEstudoFds
+  const horasFimDeSemana = temJanelaFds
+    ? gerarHorasDoDia(
+        preferencias.horaInicioEstudoFds ?? preferencias.horaInicioEstudo,
+        preferencias.horaFimEstudoFds ?? preferencias.horaFimEstudo,
+      )
+    : horasDiaUtil
   const dias = preferencias.incluirFimDeSemana === false ? DIAS_SEM_FIM_DE_SEMANA : DIAS_COM_FIM_DE_SEMANA
 
+  // Varre por "faixa de hora" externa pra espalhar os slots ao longo dos dias, mas cada
+  // dia só oferece a hora se ela cabe na janela daquele tipo de dia (útil x FDS).
+  const todasHoras = Array.from(new Set([...horasDiaUtil, ...horasFimDeSemana])).sort()
   const slots = []
-  for (const hora of horasDoDia) {
+  for (const hora of todasHoras) {
     for (const dia of dias) {
-      if (!protegidos.has(`${dia}-${hora}`)) slots.push({ dia, hora })
+      const horasDesteDia = EH_FIM_DE_SEMANA(dia) ? horasFimDeSemana : horasDiaUtil
+      if (horasDesteDia.includes(hora) && !protegidos.has(`${dia}-${hora}`)) slots.push({ dia, hora })
     }
   }
   return slots
@@ -41,7 +57,7 @@ function listarSlotsLivres(blocosExistentes, preferencias = {}) {
 async function buscarPreferenciasHorario(userId) {
   const { data: profile } = await supabaseAdmin
     .from('profiles')
-    .select('hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana')
+    .select('hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana, hora_inicio_estudo_fds, hora_fim_estudo_fds')
     .eq('id', userId)
     .single()
 
@@ -49,6 +65,8 @@ async function buscarPreferenciasHorario(userId) {
     horaInicioEstudo: profile?.hora_inicio_estudo,
     horaFimEstudo: profile?.hora_fim_estudo,
     incluirFimDeSemana: profile?.incluir_fim_de_semana,
+    horaInicioEstudoFds: profile?.hora_inicio_estudo_fds,
+    horaFimEstudoFds: profile?.hora_fim_estudo_fds,
   }
 }
 
@@ -123,7 +141,7 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
 
   const { data: profile } = await supabaseAdmin
     .from('profiles')
-    .select('horas_semanais_disponiveis, hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana')
+    .select('horas_semanais_disponiveis, hora_inicio_estudo, hora_fim_estudo, incluir_fim_de_semana, hora_inicio_estudo_fds, hora_fim_estudo_fds')
     .eq('id', userId)
     .single()
 
@@ -137,6 +155,8 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
     horaInicioEstudo: profile?.hora_inicio_estudo,
     horaFimEstudo: profile?.hora_fim_estudo,
     incluirFimDeSemana: profile?.incluir_fim_de_semana,
+    horaInicioEstudoFds: profile?.hora_inicio_estudo_fds,
+    horaFimEstudoFds: profile?.hora_fim_estudo_fds,
   })
 
   // 2) distribui horas proporcionalmente ao peso_edital de cada matéria (Pareto —

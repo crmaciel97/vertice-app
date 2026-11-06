@@ -180,15 +180,37 @@ export default function VerticeIa() {
                 rows={3}
                 className="w-full resize-none bg-transparent text-sm text-offwhite placeholder:text-muted focus:outline-none"
               />
-              <div className="mt-3 flex items-center justify-between border-t border-slate pt-3">
+              <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate pt-3">
                 <input
                   ref={inputRef}
                   type="file"
                   accept="application/pdf,image/*"
                   onChange={(e) => setArquivo(e.target.files?.[0] ?? null)}
-                  className="text-xs text-muted"
+                  className="hidden"
+                  id="anexo-vertice-ia"
                 />
-                <button type="submit" disabled={enviando} className="btn-primary px-5 py-2 text-sm disabled:opacity-60">
+                <label
+                  htmlFor="anexo-vertice-ia"
+                  className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-2 px-3 py-2 text-xs text-muted transition hover:border-electric-cyan/40 hover:text-offwhite"
+                >
+                  <span>📎</span>
+                  <span className="truncate">{arquivo ? arquivo.name : 'Anexar foto ou PDF da questão'}</span>
+                  {arquivo && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        setArquivo(null)
+                        if (inputRef.current) inputRef.current.value = ''
+                      }}
+                      className="ml-1 shrink-0 text-muted hover:text-danger"
+                      aria-label="Remover anexo"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </label>
+                <button type="submit" disabled={enviando} className="btn-primary shrink-0 px-5 py-2 text-sm disabled:opacity-60">
                   {enviando ? 'Pensando...' : 'Enviar'}
                 </button>
               </div>

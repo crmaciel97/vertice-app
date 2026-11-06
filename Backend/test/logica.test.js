@@ -94,6 +94,25 @@ test('projeção: sem histórico e sem cronograma pede para montar a agenda', ()
   assert.equal(r.semDadosSuficientes, true)
 })
 
+test('projeção: cronograma montado mas SEM produtividade histórica ainda projeta (usa ritmo de referência)', () => {
+  // Reproduz o bug relatado: aluno novo montou a agenda (tem blocos de estudo) mas nunca
+  // registrou uma sessão, então pontosPorHoraEstudada é null. Antes isso caía em
+  // "sem dados suficientes" para sempre; agora deve projetar pelo plano, marcando a
+  // produtividade como estimada.
+  const r = calcularProjecaoConclusao({
+    pontosFeitos: 6,
+    pontosTotais: 100,
+    pontosGanhosUltimas4Semanas: [0, 0, 0, 0],
+    dataProva: '2027-12-01',
+    horasSemanaisNoCronograma: 20,
+    pontosPorHoraEstudada: null,
+  })
+  assert.equal(r.semDadosSuficientes, undefined)
+  assert.equal(r.baseProjecao, 'cronograma')
+  assert.ok(r.dataEstimadaCentral)
+  assert.equal(r.projecaoPeloCronograma.produtividadeEhEstimada, true)
+})
+
 test('projeção: edital concluído sinaliza concluido', () => {
   const r = calcularProjecaoConclusao({ pontosFeitos: 100, pontosTotais: 100 })
   assert.equal(r.concluido, true)

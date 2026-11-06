@@ -166,6 +166,16 @@ export function calcularProjecaoConclusao({
 }) {
   if (pontosTotais <= 0) return { editalVazio: true }
 
+  // Produtividade usada na projeção pelo cronograma. Quando o aluno AINDA não tem
+  // histórico de estudo (pontosPorHoraEstudada null — usuário novo que só montou a
+  // agenda), usamos uma produtividade de referência conservadora (PONTOS_POR_HORA_PADRAO)
+  // em vez de desistir da projeção. Era esse o bug: a projeção prometia funcionar "mesmo
+  // antes de ter semanas de histórico", mas sem histórico ela caía em "sem dados" e nunca
+  // aparecia, mesmo com o Cronograma cheio de blocos de estudo.
+  const PONTOS_POR_HORA_PADRAO = 1 // ~1 ponto de cobertura (teoria/questões/revisão) por hora
+  const produtividadeParaCronograma = pontosPorHoraEstudada && pontosPorHoraEstudada > 0 ? pontosPorHoraEstudada : PONTOS_POR_HORA_PADRAO
+  const produtividadeEhEstimada = !(pontosPorHoraEstudada && pontosPorHoraEstudada > 0)
+
   const pontosRestantes = Math.max(0, pontosTotais - pontosFeitos)
   const coberturaAtual = Math.round((pontosFeitos / pontosTotais) * 100)
 
@@ -178,7 +188,8 @@ export function calcularProjecaoConclusao({
   const projecaoCronograma = calcularProjecaoPeloCronograma({
     pontosRestantes,
     horasSemanaisNoCronograma,
-    pontosPorHoraEstudada,
+    pontosPorHoraEstudada: produtividadeParaCronograma,
+    produtividadeEhEstimada,
     dataProva,
   })
 
@@ -293,7 +304,7 @@ export function calcularProjecaoConclusao({
 // não há velocidade realizada. Retorna null quando não há como estimar (sem horas e
 // sem produtividade conhecida) ou { semHorasAlocadas:true } quando o cronograma existe
 // mas está sem blocos de estudo.
-function calcularProjecaoPeloCronograma({ pontosRestantes, horasSemanaisNoCronograma, pontosPorHoraEstudada, dataProva }) {
+function calcularProjecaoPeloCronograma({ pontosRestantes, horasSemanaisNoCronograma, pontosPorHoraEstudada, produtividadeEhEstimada, dataProva }) {
   if (horasSemanaisNoCronograma === 0) return { semHorasAlocadas: true }
   if (horasSemanaisNoCronograma === undefined || !pontosPorHoraEstudada || pontosPorHoraEstudada <= 0) return null
 
@@ -309,6 +320,7 @@ function calcularProjecaoPeloCronograma({ pontosRestantes, horasSemanaisNoCronog
     horasSemanaisNoCronograma: Math.round(horasSemanaisNoCronograma * 10) / 10,
     dataEstimada: dataEstimadaPlanejado.toISOString().slice(0, 10),
     diasEstimados: diasEstimadosPlanejado,
+    produtividadeEhEstimada: !!produtividadeEhEstimada,
   }
 
   if (dataProva) {
