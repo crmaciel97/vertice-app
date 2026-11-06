@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { examCalendarApi } from '../../services/examCalendarApi.js'
 
 function diasAte(data) {
@@ -5,17 +6,99 @@ function diasAte(data) {
   return Math.round(diff / (1000 * 60 * 60 * 24))
 }
 
+// Situação de prazo de uma tarefa: sem data, atrasada (venceu e não foi concluída),
+// para hoje, próxima (≤ 3 dias) ou tranquila. Tarefa concluída nunca "atrasa".
+function situacaoPrazo(item) {
+  if (!item.prazo) return { chave: 'sem_prazo' }
+  const d = diasAte(item.prazo)
+  if (item.concluido) return { chave: 'ok', dias: d }
+  if (d < 0) return { chave: 'atrasada', dias: d }
+  if (d === 0) return { chave: 'hoje', dias: d }
+  if (d <= 3) return { chave: 'proxima', dias: d }
+  return { chave: 'futura', dias: d }
+}
+
+function LinhaItem({ item, aoAlternar, aoDefinirPrazo }) {
+  const [editandoData, setEditandoData] = useState(false)
+  const s = situacaoPrazo(item)
+
+  const corPrazo =
+    s.chave === 'atrasada' ? 'text-danger' : s.chave === 'hoje' ? 'text-danger' : s.chave === 'proxima' ? 'text-amber' : 'text-muted'
+  const rotuloPrazo =
+    s.chave === 'atrasada'
+      ? `atrasada (${Math.abs(s.dias)}d)`
+      : s.chave === 'hoje'
+        ? 'vence hoje'
+        : s.chave === 'proxima'
+          ? `em ${s.dias}d`
+          : s.chave === 'futura'
+            ? new Date(`${item.prazo}T00:00:00`).toLocaleDateString('pt-BR')
+            : s.chave === 'ok'
+              ? 'feita'
+              : null
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <label className="flex min-w-0 flex-1 items-center gap-2.5">
+        <input
+          type="checkbox"
+          checked={item.concluido}
+          onChange={() => aoAlternar(item)}
+          className="h-4 w-4 shrink-0 rounded accent-performance-green"
+        />
+        <span className={item.concluido ? 'text-muted line-through' : 'text-offwhite'}>{item.descricao}</span>
+      </label>
+
+      {editandoData ? (
+        <input
+          type="date"
+          autoFocus
+          defaultValue={item.prazo ?? ''}
+          onBlur={(e) => {
+            aoDefinirPrazo(item, e.target.value || null)
+            setEditandoData(false)
+          }}
+          className="rounded-lg border border-slate-2 bg-obsidian px-2 py-1 text-xs text-offwhite focus:outline-none"
+        />
+      ) : rotuloPrazo ? (
+        <button
+          onClick={() => setEditandoData(true)}
+          className={`shrink-0 rounded-full border border-slate-2 px-2 py-0.5 font-mono text-[10px] ${corPrazo}`}
+          title="Alterar data desta tarefa"
+        >
+          {rotuloPrazo}
+        </button>
+      ) : (
+        <button
+          onClick={() => setEditandoData(true)}
+          className="shrink-0 font-mono text-[10px] text-muted hover:text-electric-cyan"
+        >
+          + data
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function CardProva({ prova, aoMudar, aoRemover }) {
   const itens = prova.exam_calendar_checklist_items ?? []
   const concluidos = itens.filter((i) => i.concluido).length
   const dias = diasAte(prova.data_prova)
 
+  // Alertas de tarefa (independentes da data da prova): quantas estão atrasadas e quantas
+  // vencem em breve, para o aluno não perder prazo de inscrição/pagamento.
+  const atrasadas = itens.filter((i) => situacaoPrazo(i).chave === 'atrasada').length
+  const vencendo = itens.filter((i) => ['hoje', 'proxima'].includes(situacaoPrazo(i).chave)).length
+
   async function alternarItem(item) {
-    const atualizado = await examCalendarApi.atualizarItemChecklist(item.id, !item.concluido)
-    aoMudar({
-      ...prova,
-      exam_calendar_checklist_items: itens.map((i) => (i.id === item.id ? atualizado : i)),
-    })
+    const atualizado = await examCalendarApi.atualizarItemChecklist(item.id, { concluido: !item.concluido })
+    aoMudar({ ...prova, exam_calendar_checklist_items: itens.map((i) => (i.id === item.id ? atualizado : i)) })
+  }
+
+  async function definirPrazo(item, prazo) {
+    if ((item.prazo ?? null) === (prazo ?? null)) return // nada mudou
+    const atualizado = await examCalendarApi.atualizarItemChecklist(item.id, { prazo })
+    aoMudar({ ...prova, exam_calendar_checklist_items: itens.map((i) => (i.id === item.id ? atualizado : i)) })
   }
 
   return (
@@ -35,17 +118,25 @@ export default function CardProva({ prova, aoMudar, aoRemover }) {
         </div>
       </div>
 
-      <div className="mt-4 space-y-2">
+      {/* Avisos de prazo das tarefas do checklist */}
+      {(atrasadas > 0 || vencendo > 0) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {atrasadas > 0 && (
+            <span className="rounded-full border border-danger/40 bg-danger/10 px-2.5 py-1 font-mono text-[11px] text-danger">
+              ⚠ {atrasadas} {atrasadas === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'}
+            </span>
+          )}
+          {vencendo > 0 && (
+            <span className="rounded-full border border-amber/40 bg-amber/10 px-2.5 py-1 font-mono text-[11px] text-amber">
+              ⏰ {vencendo} {vencendo === 1 ? 'vence' : 'vencem'} em breve
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="mt-4 space-y-2.5">
         {itens.map((item) => (
-          <label key={item.id} className="flex items-center gap-2.5 text-sm">
-            <input
-              type="checkbox"
-              checked={item.concluido}
-              onChange={() => alternarItem(item)}
-              className="h-4 w-4 rounded accent-performance-green"
-            />
-            <span className={item.concluido ? 'text-muted line-through' : 'text-offwhite'}>{item.descricao}</span>
-          </label>
+          <LinhaItem key={item.id} item={item} aoAlternar={alternarItem} aoDefinirPrazo={definirPrazo} />
         ))}
       </div>
 

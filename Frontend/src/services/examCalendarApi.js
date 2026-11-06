@@ -6,6 +6,7 @@ export const examCalendarApi = {
   remover: (id) => api.del(`/exam-calendar/${id}`),
   criarItemChecklist: (examCalendarEntryId, descricao, prazo) =>
     api.post('/exam-calendar/checklist', { examCalendarEntryId, descricao, prazo }),
-  atualizarItemChecklist: (id, concluido) => api.put(`/exam-calendar/checklist/${id}`, { concluido }),
+  // concluido e/ou prazo (envie só o que mudou; prazo null limpa a data).
+  atualizarItemChecklist: (id, dados) => api.put(`/exam-calendar/checklist/${id}`, dados),
   removerItemChecklist: (id) => api.del(`/exam-calendar/checklist/${id}`),
 }

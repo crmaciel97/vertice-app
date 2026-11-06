@@ -88,11 +88,22 @@ export async function criarItemChecklist(req, res) {
 }
 
 export async function atualizarItemChecklist(req, res) {
-  const { concluido } = req.body
+  const { concluido, prazo } = req.body
+
+  // Atualiza só os campos enviados: o front manda `concluido` ao marcar o item, e `prazo`
+  // ao definir/limpar a data daquela tarefa (prazo === null limpa). Montar o objeto
+  // dinamicamente evita sobrescrever um com o outro quando só um deles vem na requisição.
+  const atualizacao = {}
+  if (concluido !== undefined) atualizacao.concluido = concluido
+  if (prazo !== undefined) atualizacao.prazo = prazo || null
+
+  if (Object.keys(atualizacao).length === 0) {
+    return res.status(400).json({ erro: 'Nada para atualizar (envie concluido e/ou prazo).' })
+  }
 
   const { data, error } = await supabaseAdmin
     .from('exam_calendar_checklist_items')
-    .update({ concluido })
+    .update(atualizacao)
     .eq('id', req.params.id)
     .eq('user_id', req.usuario.id)
     .select()

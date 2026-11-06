@@ -39,6 +39,7 @@ export default function Hoje() {
   const [concurso, setConcurso] = useState(null)
   const [priorizacao, setPriorizacao] = useState([])
   const [proximaProva, setProximaProva] = useState(null)
+  const [tarefasAtrasadas, setTarefasAtrasadas] = useState([])
   const [metaEstudo, setMetaEstudo] = useState(null)
   const [questoesHoje, setQuestoesHoje] = useState(null)
   const [simuladosSemana, setSimuladosSemana] = useState(0)
@@ -68,6 +69,20 @@ export default function Hoje() {
         .filter((p) => new Date(`${p.data_prova}T23:59:59`) >= new Date())
         .sort((a, b) => a.data_prova.localeCompare(b.data_prova))
       setProximaProva(futuras[0] ?? null)
+
+      // Avisos de prazo: tarefas do checklist de provas que já venceram e não foram
+      // concluídas (ex.: prazo de inscrição ou pagamento passou). Aparecem no topo do
+      // "Hoje" pra o aluno não perder data importante.
+      const hojeStr = new Date().toDateString()
+      const atrasadas = []
+      for (const p of provas) {
+        for (const item of p.exam_calendar_checklist_items ?? []) {
+          if (item.prazo && !item.concluido && new Date(`${item.prazo}T00:00:00`) < new Date(hojeStr)) {
+            atrasadas.push({ prova: p.nome_prova, descricao: item.descricao, prazo: item.prazo })
+          }
+        }
+      }
+      setTarefasAtrasadas(atrasadas)
 
       // Sequência de dias estudando (streak) — motivação no topo da tela.
       studySessionsApi.sequencia().then(setSequencia).catch(() => {})
@@ -165,6 +180,26 @@ export default function Hoje() {
       </div>
       {sequencia && sequencia.atual > 0 && !sequencia.estudouHoje && (
         <p className="mt-2 text-xs text-amber">🔥 Estude hoje para não perder sua sequência de {sequencia.atual} dias!</p>
+      )}
+
+      {tarefasAtrasadas.length > 0 && (
+        <Link
+          to="/calendario-provas"
+          className="mt-4 block rounded-xl border border-danger/40 bg-danger/5 p-3 transition hover:bg-danger/10"
+        >
+          <p className="font-mono text-[11px] font-semibold text-danger">
+            ⚠ {tarefasAtrasadas.length} {tarefasAtrasadas.length === 1 ? 'tarefa de prova atrasada' : 'tarefas de prova atrasadas'}
+          </p>
+          <ul className="mt-1 space-y-0.5 text-xs text-offwhite">
+            {tarefasAtrasadas.slice(0, 3).map((t, i) => (
+              <li key={i}>
+                <span className="text-muted">{t.prova}:</span> {t.descricao} (venceu{' '}
+                {new Date(`${t.prazo}T00:00:00`).toLocaleDateString('pt-BR')})
+              </li>
+            ))}
+            {tarefasAtrasadas.length > 3 && <li className="text-muted">e mais {tarefasAtrasadas.length - 3}…</li>}
+          </ul>
+        </Link>
       )}
 
       {proximaSessao ? (
