@@ -24,6 +24,10 @@ const LABEL_TIPO = { flashcard: 'Flashcard', questao: 'Questão', recordacao_liv
 // Revisões adaptativas (seção 8.8), agora com SM-2 real (ver Backend/reviewsController.js)
 // e conteúdo da última sessão de estudo anexado — antes a tela só mostrava o rótulo do
 // assunto sem nenhum material pra de fato revisar.
+function diasAtraso(data) {
+  return Math.round((new Date(new Date().toDateString()) - new Date(`${data}T00:00:00`)) / 86400000)
+}
+
 export default function Revisoes() {
   const [dados, setDados] = useState(null)
   const [aba, setAba] = useState('hoje')
@@ -56,6 +60,8 @@ export default function Revisoes() {
   }
 
   const lista = dados[aba] ?? []
+  const qtdAtrasadas = dados.atrasadas?.length ?? 0
+  const qtdHoje = dados.hoje?.length ?? 0
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -64,6 +70,28 @@ export default function Revisoes() {
       <p className="mt-2 text-sm text-muted">
         Cada revisão concluída recalcula o próximo intervalo com SM-2 — quanto melhor você lembra, mais o intervalo cresce.
       </p>
+
+      {/* Aviso de revisões não feitas: a revisão atrasada é o que mais custa na memória
+          de longo prazo, então ela não pode ficar escondida numa aba — avisa aqui. */}
+      {qtdAtrasadas > 0 && aba !== 'atrasadas' && (
+        <button
+          onClick={() => setAba('atrasadas')}
+          className="mt-4 flex w-full items-center justify-between rounded-xl border border-danger/40 bg-danger/5 p-3 text-left transition hover:bg-danger/10"
+        >
+          <span className="text-sm text-offwhite">
+            <span className="font-semibold text-danger">
+              {qtdAtrasadas} {qtdAtrasadas === 1 ? 'revisão atrasada' : 'revisões atrasadas'}
+            </span>{' '}
+            — você deixou de revisar. Faça agora para não esquecer.
+          </span>
+          <span className="shrink-0 font-mono text-xs text-danger">revisar →</span>
+        </button>
+      )}
+      {qtdAtrasadas === 0 && qtdHoje > 0 && aba !== 'hoje' && (
+        <p className="mt-4 text-sm text-amber">
+          Você tem {qtdHoje} {qtdHoje === 1 ? 'revisão' : 'revisões'} para hoje.
+        </p>
+      )}
 
       <div className="mt-4 flex gap-1 rounded-lg border border-slate-2 p-1">
         {ABAS.map((a) => (
@@ -92,6 +120,11 @@ export default function Revisoes() {
                   {r.syllabus_items?.syllabus_subjects?.nome} · {LABEL_TIPO[r.tipo] ?? r.tipo} · agendada para{' '}
                   {new Date(`${r.agendada_para}T00:00:00`).toLocaleDateString('pt-BR')}
                 </p>
+                {!r.concluida && aba === 'atrasadas' && diasAtraso(r.agendada_para) > 0 && (
+                  <span className="mt-1 inline-block rounded-full border border-danger/40 bg-danger/10 px-2 py-0.5 font-mono text-[10px] text-danger">
+                    {diasAtraso(r.agendada_para)} {diasAtraso(r.agendada_para) === 1 ? 'dia' : 'dias'} atrasada
+                  </span>
+                )}
               </div>
             </div>
 

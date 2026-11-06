@@ -17,6 +17,7 @@ export default function Flashcards() {
   const [dados, setDados] = useState(null)
   const [fila, setFila] = useState([])
   const [revisando, setRevisando] = useState(false)
+  const [sessao, setSessao] = useState({ total: 0, acertos: 0, revisados: 0 })
   const [carregando, setCarregando] = useState(true)
   const [mostrarGerador, setMostrarGerador] = useState(false)
   const [mostrarManual, setMostrarManual] = useState(false)
@@ -44,18 +45,24 @@ export default function Flashcards() {
     })
   }, [concursoSelecionadoId])
 
-  function iniciarRevisao() {
-    setFila(dados.paraRevisarHoje)
+  function iniciarRevisao(cards) {
+    const fila = cards ?? dados.paraRevisarHoje
+    if (fila.length === 0) return
+    setFila(fila)
+    setSessao({ total: fila.length, acertos: 0, revisados: 0 })
     setRevisando(true)
   }
 
   async function avaliar(id, desempenho) {
-    await flashcardsApi.revisar(id, desempenho)
+    // desempenho >= 3 conta como acerto (escala SM-2), pra fechar a sessão com estatística.
+    setSessao((s) => ({ ...s, acertos: s.acertos + (desempenho >= 3 ? 1 : 0), revisados: s.revisados + 1 }))
     setFila((prev) => prev.slice(1))
     setDados((d) => ({
       ...d,
       paraRevisarHoje: d.paraRevisarHoje.filter((f) => f.id !== id),
     }))
+    // Grava no backend sem travar a UI (o card já avançou).
+    flashcardsApi.revisar(id, desempenho).catch(() => {})
   }
 
   function aoCriarManual(novo) {
@@ -100,13 +107,21 @@ export default function Flashcards() {
 
   if (revisando) {
     const atual = fila[0]
+    const progresso = sessao.total > 0 ? Math.round((sessao.revisados / sessao.total) * 100) : 0
+    const taxaAcerto = sessao.revisados > 0 ? Math.round((sessao.acertos / sessao.revisados) * 100) : 0
+
     return (
       <div className="mx-auto max-w-2xl">
         <div className="flex items-center justify-between">
-          <p className="eyebrow">REVISANDO · {fila.length} restante(s)</p>
+          <p className="eyebrow">REVISANDO · {sessao.revisados}/{sessao.total}</p>
           <button onClick={() => setRevisando(false)} className="text-xs text-muted hover:text-offwhite">
             Sair da revisão
           </button>
+        </div>
+
+        {/* Barra de progresso da sessão */}
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate">
+          <div className="h-full bg-performance-green transition-all" style={{ width: `${progresso}%` }} />
         </div>
 
         <div className="mt-6">
@@ -114,8 +129,14 @@ export default function Flashcards() {
             <CardRevisao flashcard={atual} aoAvaliar={avaliar} />
           ) : (
             <div className="card border-performance-green/30 bg-performance-green/5 py-10 text-center">
-              <p className="font-display text-lg font-semibold text-performance-green">Revisão concluída! 🎉</p>
-              <button onClick={() => setRevisando(false)} className="btn-primary mt-4">
+              <p className="font-display text-2xl font-bold text-performance-green">Revisão concluída! 🎉</p>
+              <p className="mt-3 text-sm text-muted">
+                Você revisou <span className="font-semibold text-offwhite">{sessao.revisados}</span>{' '}
+                {sessao.revisados === 1 ? 'cartão' : 'cartões'} e lembrou de{' '}
+                <span className="font-semibold text-performance-green">{taxaAcerto}%</span> deles.
+              </p>
+              <p className="mt-1 text-xs text-muted">Cada cartão já foi reagendado para o melhor momento de voltar.</p>
+              <button onClick={() => setRevisando(false)} className="btn-primary mt-5">
                 Voltar
               </button>
             </div>
@@ -135,14 +156,23 @@ export default function Flashcards() {
         acoes={<SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />}
       />
 
-      {dados?.paraRevisarHoje.length > 0 && (
+      {dados?.paraRevisarHoje.length > 0 ? (
         <div className="card mt-6 border-performance-green/30 bg-performance-green/5">
           <p className="eyebrow">PARA REVISAR HOJE</p>
           <p className="mt-1 font-mono text-3xl font-bold text-performance-green">{dados.paraRevisarHoje.length}</p>
-          <button onClick={iniciarRevisao} className="btn-primary mt-3 w-full">
+          <button onClick={() => iniciarRevisao()} className="btn-primary mt-3 w-full">
             Começar revisão
           </button>
         </div>
+      ) : (
+        dados?.todos.length > 0 && (
+          <div className="card mt-6 border-slate-2 text-center">
+            <p className="text-sm text-performance-green">Tudo em dia! Nenhum cartão vence hoje. ✅</p>
+            <button onClick={() => iniciarRevisao(dados.todos)} className="btn-secondary mt-3 w-full text-sm">
+              Revisar todos mesmo assim (treino livre)
+            </button>
+          </div>
+        )
       )}
 
       <div className="mt-6 space-y-3">
