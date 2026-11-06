@@ -28,6 +28,14 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // skipWaiting + clientsClaim: a nova versão assume o controle IMEDIATAMENTE,
+        // sem esperar o usuário fechar todas as abas. Sem isso, o service worker novo
+        // ficava "aguardando" e o usuário continuava vendo a versão antiga em cache
+        // depois de um deploy (foi exatamente o que aconteceu: deploy no ar, mas tela
+        // sem mudança). cleanupOutdatedCaches remove os caches de builds anteriores.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // Não faz cache de chamadas à API nem ao Supabase — sempre dados frescos.
         navigateFallbackDenylist: [/^\/api/],
         runtimeCaching: [
