@@ -48,7 +48,11 @@ FORMATAÇÃO DA RESPOSTA (siga à risca — é o que torna a explicação fácil
 - Quando a resolução tiver passos, numere-os de forma clara ("## Passo 1 — ...").
 - Para comparar opções/métodos, use uma tabela Markdown.
 - TODA matemática deve vir em LaTeX, nunca em texto puro. MUITO IMPORTANTE: use SEMPRE
-  cifrões como delimitador — NUNCA use \\( \\) nem \\[ \\] (o sistema não os renderiza):
+  cifrões como delimitador — NUNCA use \\( \\) nem \\[ \\] nem parênteses comuns ( ) ou
+  colchetes [ ] em volta de fórmula (o sistema não os renderiza, a fórmula aparece crua):
+  - ERRADO: "a derivada (\\cos(x))", "a) (3(\\sqrt{3}+2))", "[ \\int x\\,dx ]".
+  - CERTO:  "a derivada $\\cos(x)$", "a) $3(\\sqrt{3}+2)$", "$$\\int x\\,dx$$".
+  - Até alternativas de múltipla escolha com fórmula vão entre cifrões: "a) $3(\\sqrt{3}+2)$".
   - Fórmula no meio da frase: use $ ... $  (ex.: a área é $A = \\pi r^2$).
   - Fórmula em destaque (uma linha só): use $$ ... $$ em linha separada.
   - Use LaTeX para frações (\\frac{a}{b}), raízes (\\sqrt{x}), expoentes (x^2),

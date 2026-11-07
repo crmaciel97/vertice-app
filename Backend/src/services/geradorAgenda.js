@@ -195,7 +195,15 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
         break
       }
     }
-    if (!materiaEscolhida) break // todas as matérias já atingiram a meta
+    // Se todas as matérias já bateram a meta mas ainda faltam blocos pra completar as
+    // horas pedidas (acontece quando o arredondamento das metas soma menos que o total),
+    // continua distribuindo em round-robin simples — assim NENHUM bloco de estudo fica
+    // sem matéria/disciplina (pedido do usuário: todo bloco de estudo tem que vir do
+    // edital, não pode sobrar "Estudo" solto).
+    if (!materiaEscolhida) {
+      materiaEscolhida = metaBlocosPorMateria[indiceMateria % metaBlocosPorMateria.length]
+      indiceMateria = (indiceMateria + 1) % metaBlocosPorMateria.length
+    }
 
     // tipo de atividade deste bloco: a cada 7º bloco geral vira revisão (frequência
     // aproximada de 1x/semana, independente da matéria); senão, segue a proporção

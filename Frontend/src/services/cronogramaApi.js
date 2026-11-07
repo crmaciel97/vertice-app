@@ -9,6 +9,7 @@ export const cronogramaApi = {
       horaFim,
       categoria,
       syllabusItemId: detalhe.syllabusItemId,
+      syllabusSubjectId: detalhe.syllabusSubjectId,
       tipoAtividade: detalhe.tipoAtividade,
     }),
   remover: (id) => api.del(`/cronograma/${id}`),

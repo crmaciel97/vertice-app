@@ -6,7 +6,7 @@ import { modelosEstudoApi } from '../../services/modelosEstudoApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import PainelModeloEstudo from './PainelModeloEstudo.jsx'
-import { corDisciplina, MARCA_ATIVIDADE } from './coresAgenda.js'
+import { corDisciplina } from './coresAgenda.js'
 
 const DIAS = [
   { valor: 1, label: 'Segunda' },
@@ -213,14 +213,7 @@ export default function Cronograma() {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted">
-        <span className="font-mono uppercase tracking-wide">Atividades:</span>
-        {Object.values(MARCA_ATIVIDADE).map((a) => (
-          <span key={a.label} className="inline-flex items-center gap-1">
-            <span>{a.icone}</span>
-            {a.label}
-          </span>
-        ))}
-        <span className="text-muted/70">Cada disciplina tem sua própria cor.</span>
+        <span className="text-muted/70">Cada disciplina tem sua própria cor. As demais atividades ficam em cinza.</span>
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-slate">
@@ -250,11 +243,10 @@ export default function Cronograma() {
                   const estaDetalhando = detalheEstudo?.dia === d.valor && detalheEstudo?.hora === hora
                   const label = bloco ? labelBloco(bloco) : ''
 
-                  // Bloco de estudo com disciplina: cor própria por matéria + ícone da
-                  // atividade (Teoria/Questões/Revisão/Simulado), em vez do verde uniforme.
+                  // Bloco de estudo com disciplina: cor própria por matéria (em vez do
+                  // verde uniforme). Sem emoji — só a cor diferencia (pedido do usuário).
                   const materia = materiaDoBloco(bloco)
                   const corMateria = materia ? corDisciplina(materia) : null
-                  const marcaAtiv = bloco ? MARCA_ATIVIDADE[bloco.tipo_atividade] : null
 
                   // Estilo final da célula: cor da disciplina quando houver; senão, a cor
                   // da categoria custom (corHex); senão, a classe da categoria padrão.
@@ -273,7 +265,6 @@ export default function Cronograma() {
                         className={`flex h-9 w-24 flex-col items-center justify-center gap-0.5 rounded px-1.5 text-center text-[10px] font-medium leading-tight transition ${classeCategoria} ${bloco?.protegido ? 'ring-1 ring-amber' : ''}`}
                         style={estiloInline}
                       >
-                        {marcaAtiv && <span className="text-[11px] leading-none">{marcaAtiv.icone}</span>}
                         <span className="line-clamp-2 break-words">{label}</span>
                       </button>
 
@@ -337,7 +328,11 @@ function DetalheEstudoForm({ materias, aoSalvar, aoCancelar }) {
   const itens = materiaSelecionada?.syllabus_items ?? []
 
   function salvar() {
-    aoSalvar({ syllabusItemId: itemId || undefined, tipoAtividade: tipoAtividade || undefined })
+    aoSalvar({
+      syllabusItemId: itemId || undefined,
+      syllabusSubjectId: materiaId || undefined,
+      tipoAtividade: tipoAtividade || undefined,
+    })
   }
 
   return (
@@ -356,7 +351,7 @@ function DetalheEstudoForm({ materias, aoSalvar, aoCancelar }) {
             }}
             className="mt-2 w-full rounded-lg border border-slate-2 bg-obsidian px-2 py-1.5 text-xs text-offwhite"
           >
-            <option value="">Matéria (opcional)</option>
+            <option value="">Escolha a matéria</option>
             {materias.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.nome}

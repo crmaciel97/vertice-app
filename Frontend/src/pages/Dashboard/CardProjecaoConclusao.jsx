@@ -1,5 +1,7 @@
 function formatarData(iso) {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+  // Mostra dia/mês E ANO — sem o ano a data parecia "carteada" (ex.: "12 dez" podia ser
+  // de qualquer ano). Ex.: "12 de dez. de 2027".
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 const STATUS_CONFIG = {
@@ -67,6 +69,14 @@ export default function CardProjecaoConclusao({ projecao }) {
           coberto), a conclusão é estimada para{' '}
           <span className="font-mono font-semibold text-offwhite">{formatarData(projecao.dataEstimadaCentral)}</span>.
         </p>
+        {projecao.projecaoPeloCronograma?.horasSemanaisNoCronograma !== undefined &&
+          projecao.projecaoPeloCronograma?.diasEstimados !== undefined && (
+            <p className="mt-2 font-mono text-[11px] text-muted">
+              {projecao.projecaoPeloCronograma.horasSemanaisNoCronograma}h/semana no Cronograma · faltam{' '}
+              {projecao.pontosRestantes} pontos de cobertura · ~
+              {Math.max(1, Math.round(projecao.projecaoPeloCronograma.diasEstimados / 7))} semanas de estudo
+            </p>
+          )}
         {projecao.diasAteProva !== undefined && projecao.folgaDias !== undefined && (
           <p className="mt-2 text-sm text-muted">
             {projecao.folgaDias >= 0 ? (

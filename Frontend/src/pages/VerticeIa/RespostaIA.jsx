@@ -12,6 +12,21 @@ import DiagramaGeometria from './DiagramaGeometria.jsx'
 // aparecia como texto cru ("\int \sqrt{x^2+1}\,dx", "\frac{x^2}{2}"), deixando a resposta
 // ilegível (era exatamente o problema relatado). Convertendo os delimitadores antes de
 // renderizar, o KaTeX desenha a fórmula bonita independentemente de como a IA escreveu.
+// Detecta um comando LaTeX dentro de um trecho — usado só pra decidir se vale a pena
+// envolver um grupo entre parênteses/colchetes em $...$.
+const TEM_MACRO_LATEX = /\\[A-Za-z]+|\^\{|_\{|\^[0-9A-Za-z]/
+
+function envolverParentesesComLatex(trecho) {
+  // (…) ou […] que contenham LaTeX viram $…$ (o conteúdo, sem os parênteses externos).
+  // Foi o erro do print: "a) (3(\sqrt{3}+2))", "A derivada (\cos(x))" apareciam crus.
+  // Só mexe quando o grupo tem macro LaTeX — parênteses normais de texto ficam intactos.
+  return trecho
+    .replace(/\(([^()\n]*(?:\([^()\n]*\)[^()\n]*)*)\)/g, (todo, dentro) =>
+      TEM_MACRO_LATEX.test(dentro) ? `$${dentro.trim()}$` : todo,
+    )
+    .replace(/\[([^\][\n]*)\]/g, (todo, dentro) => (TEM_MACRO_LATEX.test(dentro) ? `$${dentro.trim()}$` : todo))
+}
+
 function normalizarMatematica(texto) {
   if (!texto) return ''
   let t = texto
@@ -21,10 +36,11 @@ function normalizarMatematica(texto) {
   t = t.replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => `\n$$${m.trim()}$$\n`)
   t = t.replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => `$${m.trim()}$`)
 
-  // Alguns modelos devolvem a fórmula de display dentro de colchetes simples [ ... ]
-  // numa linha isolada (sem cifrão nenhum), como visto no print. Se a linha é só isso e
-  // tem cara de LaTeX (tem barra invertida), vira bloco $$...$$.
-  t = t.replace(/^\s*\[\s*([^\][\n]*\\[^\][\n]*)\s*\]\s*$/gm, (_, m) => `$$${m.trim()}$$`)
+  // LaTeX solto dentro de parênteses/colchetes (sem cifrão): converte só os grupos que
+  // têm comando LaTeX dentro, percorrendo apenas os trechos QUE JÁ NÃO ESTÃO entre $...$
+  // (pra não estragar fórmulas já corretas).
+  const partes = t.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]*?\$)/g)
+  t = partes.map((p, i) => (i % 2 === 1 ? p : envolverParentesesComLatex(p))).join('')
 
   return t
 }

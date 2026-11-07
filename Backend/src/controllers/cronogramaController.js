@@ -20,9 +20,23 @@ export async function listarBlocos(req, res) {
 // Questões, Revisão, Simulado) — em vez de ficar só com o rótulo genérico "Estudo".
 // syllabusItemId/tipoAtividade são opcionais e não fazem sentido pras demais categorias.
 export async function criarBloco(req, res) {
-  const { diaSemana, horaInicio, horaFim, categoria, syllabusItemId, tipoAtividade } = req.body
+  const { diaSemana, horaInicio, horaFim, categoria, syllabusItemId, syllabusSubjectId, tipoAtividade } = req.body
   if (diaSemana === undefined || !horaInicio || !horaFim || !categoria) {
     return res.status(400).json({ erro: 'diaSemana, horaInicio, horaFim e categoria são obrigatórios.' })
+  }
+
+  // Resolve a matéria (syllabus_subject_id) do bloco de estudo: usa a enviada
+  // diretamente; se só veio o assunto específico (syllabus_item_id), busca a matéria dele.
+  // Sem isso, um bloco de estudo detalhado só com a matéria (sem assunto) ficava sem
+  // syllabus_subject_id e aparecia como "Estudo" solto, sem disciplina nem cor.
+  let subjectId = syllabusSubjectId ?? null
+  if (!subjectId && syllabusItemId) {
+    const { data: item } = await supabaseAdmin
+      .from('syllabus_items')
+      .select('syllabus_subject_id')
+      .eq('id', syllabusItemId)
+      .maybeSingle()
+    subjectId = item?.syllabus_subject_id ?? null
   }
 
   const { data, error } = await supabaseAdmin
@@ -34,9 +48,10 @@ export async function criarBloco(req, res) {
       hora_fim: horaFim,
       categoria,
       syllabus_item_id: syllabusItemId ?? null,
+      syllabus_subject_id: subjectId,
       tipo_atividade: tipoAtividade ?? null,
     })
-    .select('*, syllabus_items(assunto, subassunto, syllabus_subjects(nome))')
+    .select('*, syllabus_items(assunto, subassunto, syllabus_subjects(nome)), syllabus_subjects(nome)')
     .single()
 
   if (error) return res.status(500).json({ erro: error.message })
