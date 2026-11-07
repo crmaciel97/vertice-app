@@ -31,7 +31,8 @@ const SUGESTOES = [
 // Contexto de concurso (banca/cargo) é enviado junto, pra respostas mais direcionadas.
 export default function VerticeIa() {
   const inputRef = useRef(null)
-  const fimDoHistoricoRef = useRef(null)
+  const listaRef = useRef(null)
+  const jaCarregou = useRef(false)
   const { concursos, concursoSelecionadoId, setConcursoSelecionadoId } = useConcursos()
   const [abaAtiva, setAbaAtiva] = useState('chat')
   const [modo, setModo] = useState('mostrar_solucao')
@@ -56,8 +57,17 @@ export default function VerticeIa() {
       .finally(() => setCarregandoHistorico(false))
   }, [])
 
+  // Rola APENAS o container do histórico (não a página inteira) até o fim quando chega
+  // mensagem nova. O scrollIntoView antigo rolava o documento inteiro no mobile, jogando
+  // a tela pra uma área em branco abaixo do conteúdo — o aluno tinha que subir de volta.
+  // Além disso, não rola no primeiro carregamento (só quando o aluno manda/recebe algo).
   useEffect(() => {
-    fimDoHistoricoRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (!jaCarregou.current) {
+      jaCarregou.current = true
+      return
+    }
+    const el = listaRef.current
+    if (el) el.scrollTop = el.scrollHeight
   }, [historico])
 
   async function enviarTexto(textoPergunta) {
@@ -128,7 +138,7 @@ export default function VerticeIa() {
             ))}
           </div>
 
-          <div className="mt-6 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+          <div ref={listaRef} className="mt-6 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
             {carregandoHistorico ? (
               <div className="flex justify-center py-10">
                 <Simbolo size={28} className="animate-pulse opacity-40" />
@@ -168,7 +178,6 @@ export default function VerticeIa() {
                 )}
               </>
             )}
-            <div ref={fimDoHistoricoRef} />
           </div>
 
           <form onSubmit={enviar} className="mt-6">

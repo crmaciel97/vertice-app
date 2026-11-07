@@ -1,6 +1,51 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
-import { MODELOS_ESTUDO, obterConfiguracaoModelo } from '../services/modelosEstudo.js'
+import { MODELOS_ESTUDO, obterConfiguracaoModelo, analisarViabilidade } from '../services/modelosEstudo.js'
 import { gerarAgendaAutomatica, prevVerAgenda } from '../services/geradorAgenda.js'
+
+// Pontos de cobertura que ainda faltam no edital (cada item vale 3: teoria/questões/
+// revisão) — base pra análise de viabilidade do prazo.
+async function pontosRestantesDoEdital(userId, targetExamId) {
+  const { data: syllabus } = await supabaseAdmin
+    .from('syllabi')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('target_exam_id', targetExamId)
+    .maybeSingle()
+  if (!syllabus) return { pontosRestantes: 0, totalItens: 0 }
+
+  const { data: materias } = await supabaseAdmin
+    .from('syllabus_subjects')
+    .select('syllabus_items(teoria_feita, questoes_feitas, revisao_feita)')
+    .eq('syllabus_id', syllabus.id)
+    .eq('user_id', userId)
+
+  const itens = (materias ?? []).flatMap((m) => m.syllabus_items ?? [])
+  const pontosTotais = itens.length * 3
+  const pontosFeitos = itens.reduce(
+    (s, i) => s + (i.teoria_feita ? 1 : 0) + (i.questoes_feitas ? 1 : 0) + (i.revisao_feita ? 1 : 0),
+    0,
+  )
+  return { pontosRestantes: Math.max(0, pontosTotais - pontosFeitos), totalItens: itens.length }
+}
+
+// POST /modelos-estudo/viabilidade — recebe horas/semana, prazo (meses) e o modelo
+// escolhido; responde se dá tempo de fechar o edital e, se não, quantas horas/semana e
+// qual modelo seriam necessários. É o aviso pedido pelo usuário antes de montar a agenda.
+export async function analisarViabilidadeAgenda(req, res) {
+  const { targetExamId, horasSemana, prazoMeses, modeloEscolhido } = req.body
+  if (!targetExamId) return res.status(400).json({ erro: 'targetExamId é obrigatório.' })
+
+  const { pontosRestantes, totalItens } = await pontosRestantesDoEdital(req.usuario.id, targetExamId)
+  if (totalItens === 0) return res.json({ semEdital: true })
+
+  const analise = analisarViabilidade({
+    pontosRestantes,
+    horasSemana: Number(horasSemana),
+    prazoMeses: Number(prazoMeses),
+    modeloEscolhido,
+  })
+  res.json({ ...analise, totalItens })
+}
 
 // Lista os 4 modelos disponíveis com seus parâmetros — alimenta a tela de escolha.
 export async function listarModelos(req, res) {

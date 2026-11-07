@@ -8,6 +8,7 @@ import {
   definirPreferenciasHorario,
   preVisualizarAgenda,
   gerarAgenda,
+  analisarViabilidadeAgenda,
 } from '../controllers/modelosEstudoController.js'
 
 const router = Router()
@@ -19,6 +20,7 @@ router.put('/atual', definirModelo)
 router.put('/protegido/:id', definirProtegido)
 router.put('/preferencias-horario', definirPreferenciasHorario)
 router.get('/pre-visualizar', preVisualizarAgenda)
+router.post('/viabilidade', analisarViabilidadeAgenda)
 router.post('/gerar-agenda', gerarAgenda)
 
 export default router

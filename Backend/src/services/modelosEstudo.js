@@ -72,6 +72,57 @@ export function obterConfiguracaoModelo(modeloEstudo) {
   return MODELOS_ESTUDO[modeloEstudo] ?? MODELOS_ESTUDO.manual
 }
 
+// Produtividade de referência: pontos de cobertura (teoria/questões/revisão por item)
+// ganhos por hora de estudo. ~1 ponto/hora é conservador — serve de base quando o aluno
+// ainda não tem histórico real (mesmo número usado na projeção do Motor Vértice).
+export const PONTOS_POR_HORA_REFERENCIA = 1
+
+// Qual modelo cobre uma dada carga horária semanal (pra recomendar o nível certo).
+export function modeloParaHorasSemana(horasSemana) {
+  if (horasSemana >= 40) return 'avancado'
+  if (horasSemana >= 15) return 'intermediario'
+  return 'iniciante'
+}
+
+// Análise de viabilidade: dado o tamanho do edital (pontos restantes de cobertura), as
+// horas/semana que o aluno pretende e o prazo que ele deseja para fechar o edital,
+// responde se dá tempo — e, se não der, QUANTAS horas/semana seriam necessárias e qual
+// MODELO isso representa. É o aviso que o usuário pediu: "se ele escolher Iniciante e
+// disser que quer fechar em 4 meses, avise se é possível e qual plano seria melhor".
+//
+// Tudo em pontos de cobertura (cada item do edital vale 3: teoria/questões/revisão),
+// convertendo horas→pontos pela produtividade de referência.
+export function analisarViabilidade({ pontosRestantes, horasSemana, prazoMeses, modeloEscolhido, pontosPorHora = PONTOS_POR_HORA_REFERENCIA }) {
+  if (!pontosRestantes || pontosRestantes <= 0) return { semEdital: true }
+  if (!horasSemana || horasSemana <= 0 || !prazoMeses || prazoMeses <= 0) return { dadosInsuficientes: true }
+
+  const semanasDisponiveis = (prazoMeses * 30.44) / 7 // média de semanas por mês
+  const pontosPorSemanaPlanejado = horasSemana * pontosPorHora
+  const semanasNecessarias = pontosRestantes / pontosPorSemanaPlanejado
+  const viavel = semanasNecessarias <= semanasDisponiveis
+
+  // Horas/semana que fechariam o edital EXATAMENTE no prazo desejado.
+  const horasSemanaNecessarias = Math.ceil((pontosRestantes / pontosPorHora / semanasDisponiveis) * 10) / 10
+  const modeloRecomendado = modeloParaHorasSemana(horasSemanaNecessarias)
+  const horasPorDiaNecessarias = Math.round((horasSemanaNecessarias / 7) * 10) / 10
+
+  return {
+    viavel,
+    prazoMeses,
+    horasSemana,
+    modeloEscolhido,
+    semanasNecessarias: Math.ceil(semanasNecessarias),
+    semanasDisponiveis: Math.floor(semanasDisponiveis),
+    // Quando NÃO dá tempo:
+    horasSemanaNecessarias,
+    horasPorDiaNecessarias,
+    modeloRecomendado,
+    modeloRecomendadoLabel: MODELOS_ESTUDO[modeloRecomendado]?.label ?? modeloRecomendado,
+    // Quando o modelo escolhido não comporta as horas que o aluno quer fazer.
+    modeloCorretoParaHoras: modeloParaHorasSemana(horasSemana),
+  }
+}
+
 // Intervalo padrão (em dias) pra PRIMEIRO agendamento de revisão de um assunto recém
 // estudado, conforme o modelo do usuário — concluirRevisao() já é adaptativo pelo
 // desempenho a partir daí (seção 8.8), isso só define o ponto de partida.

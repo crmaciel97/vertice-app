@@ -9,6 +9,7 @@ import { calcularProximaRevisaoSM2 } from '../src/services/sm2.js'
 import { scoreRelevancia, rotuloProcedencia } from '../src/services/bancoQuestoes.js'
 import { calcularProjecaoConclusao, calcularVerticeScore } from '../src/services/motorVertice.js'
 import { precoEfetivo, ehNovembro, PLANOS as PLANOS_ASSINATURA } from '../src/services/planosAssinatura.js'
+import { analisarViabilidade, modeloParaHorasSemana } from '../src/services/modelosEstudo.js'
 
 // ---------------------------------------------------------------------------
 // SM-2 (repetição espaçada)
@@ -155,4 +156,32 @@ test('precoEfetivo: plano inválido retorna null', () => {
 
 test('planos de assinatura têm os três níveis esperados', () => {
   assert.deepEqual(Object.keys(PLANOS_ASSINATURA).sort(), ['elite', 'essencial', 'performance'])
+})
+
+// ---------------------------------------------------------------------------
+// Viabilidade do plano de estudo (aviso do coach)
+// ---------------------------------------------------------------------------
+test('viabilidade: Iniciante com poucas horas NÃO fecha edital grande em 4 meses e recomenda nível acima', () => {
+  // Edital grande: 200 itens × 3 = 600 pontos. 10h/semana ~ 10 pontos/semana.
+  const r = analisarViabilidade({ pontosRestantes: 600, horasSemana: 10, prazoMeses: 4, modeloEscolhido: 'Iniciante' })
+  assert.equal(r.viavel, false)
+  assert.ok(r.horasSemanaNecessarias > 10)
+  // Precisaria de bem mais horas → recomenda intermediário ou avançado, não iniciante.
+  assert.notEqual(r.modeloRecomendado, 'iniciante')
+})
+
+test('viabilidade: carga alta fecha edital pequeno no prazo', () => {
+  const r = analisarViabilidade({ pontosRestantes: 120, horasSemana: 30, prazoMeses: 6, modeloEscolhido: 'Intermediário' })
+  assert.equal(r.viavel, true)
+})
+
+test('viabilidade: sem edital sinaliza semEdital', () => {
+  const r = analisarViabilidade({ pontosRestantes: 0, horasSemana: 20, prazoMeses: 6 })
+  assert.equal(r.semEdital, true)
+})
+
+test('modeloParaHorasSemana: mapeia faixas corretas', () => {
+  assert.equal(modeloParaHorasSemana(8), 'iniciante')
+  assert.equal(modeloParaHorasSemana(20), 'intermediario')
+  assert.equal(modeloParaHorasSemana(45), 'avancado')
 })

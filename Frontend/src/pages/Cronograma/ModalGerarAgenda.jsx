@@ -38,6 +38,10 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
   const [horarioFdsDiferente, setHorarioFdsDiferente] = useState(!!(perfil?.hora_inicio_estudo_fds || perfil?.hora_fim_estudo_fds))
   const [horaInicioFds, setHoraInicioFds] = useState((perfil?.hora_inicio_estudo_fds ?? '08:00').slice(0, 5))
   const [horaFimFds, setHoraFimFds] = useState((perfil?.hora_fim_estudo_fds ?? '20:00').slice(0, 5))
+  // Prazo que o aluno quer para fechar o edital + análise de viabilidade (aviso do coach).
+  const [prazoMeses, setPrazoMeses] = useState(6)
+  const [viabilidade, setViabilidade] = useState(null)
+  const [analisando, setAnalisando] = useState(false)
   const [blocos, setBlocos] = useState([])
   const [carregando, setCarregando] = useState(true)
   const [gerando, setGerando] = useState(false)
@@ -60,6 +64,22 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
       setCarregando(false)
     })
   }, [])
+
+  // Analisa viabilidade sempre que horas/semana ou prazo mudam (com um pequeno debounce
+  // pra não disparar a cada tecla). Mostra o aviso do coach: dá tempo? qual plano seria
+  // melhor? quantas horas/semana seriam necessárias?
+  useEffect(() => {
+    if (etapa !== 'perguntas' || !targetExamId || !horasSemanais || !prazoMeses) return
+    setAnalisando(true)
+    const t = setTimeout(() => {
+      modelosEstudoApi
+        .analisarViabilidade(targetExamId, horasSemanais, prazoMeses, config.label ?? null)
+        .then(setViabilidade)
+        .catch(() => setViabilidade(null))
+        .finally(() => setAnalisando(false))
+    }, 500)
+    return () => clearTimeout(t)
+  }, [etapa, targetExamId, horasSemanais, prazoMeses, config.label])
 
   async function confirmarPerguntas() {
     await modelosEstudoApi.definirPreferenciasHorario({
@@ -188,6 +208,55 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
                   </span>
                 )}
               </div>
+            </div>
+
+            <div className="mt-5">
+              <label className="text-sm font-medium text-offwhite">Em quanto tempo você quer fechar todo o edital?</label>
+              <div className="mt-2 flex items-center gap-3">
+                <input
+                  type="number"
+                  min={1}
+                  max={48}
+                  value={prazoMeses}
+                  onChange={(e) => setPrazoMeses(Number(e.target.value))}
+                  className="w-24 rounded-lg border border-slate-2 bg-obsidian px-3 py-2 text-sm text-offwhite focus:outline-none"
+                />
+                <span className="text-sm text-muted">meses</span>
+              </div>
+
+              {/* Aviso do coach: dá tempo nesse ritmo? qual plano seria melhor? */}
+              {analisando && <p className="mt-2 text-xs text-muted">Analisando se dá tempo...</p>}
+              {!analisando && viabilidade && !viabilidade.semEdital && !viabilidade.dadosInsuficientes && (
+                viabilidade.viavel ? (
+                  <div className="mt-3 rounded-lg border border-performance-green/30 bg-performance-green/5 px-3 py-2.5 text-xs text-performance-green">
+                    ✓ No ritmo de <span className="font-semibold">{viabilidade.horasSemana}h/semana</span>, dá pra cobrir o edital
+                    em cerca de <span className="font-semibold">{viabilidade.semanasNecessarias} semanas</span> — dentro dos{' '}
+                    {viabilidade.prazoMeses} meses que você quer.
+                    {viabilidade.modeloCorretoParaHoras &&
+                      config.label &&
+                      viabilidade.modeloEscolhido &&
+                      viabilidade.modeloCorretoParaHoras.toLowerCase() !== (viabilidade.modeloEscolhido || '').toLowerCase() && (
+                        <span className="mt-1 block text-muted">
+                          Obs.: {viabilidade.horasSemana}h/semana encaixa melhor no modelo{' '}
+                          <span className="text-electric-cyan">{viabilidade.modeloCorretoParaHoras}</span>.
+                        </span>
+                      )}
+                  </div>
+                ) : (
+                  <div className="mt-3 rounded-lg border border-amber/40 bg-amber/10 px-3 py-2.5 text-xs text-amber">
+                    ⚠ Nesse ritmo de <span className="font-semibold">{viabilidade.horasSemana}h/semana</span>, fechar o edital
+                    levaria ~<span className="font-semibold">{viabilidade.semanasNecessarias} semanas</span>, mais que os{' '}
+                    {viabilidade.prazoMeses} meses ({viabilidade.semanasDisponiveis} semanas) que você quer.
+                    <span className="mt-1 block">
+                      Para dar tempo, você precisaria de cerca de{' '}
+                      <span className="font-semibold">{viabilidade.horasSemanaNecessarias}h/semana</span> (~
+                      {viabilidade.horasPorDiaNecessarias}h/dia) — o que corresponde ao modelo{' '}
+                      <span className="font-semibold text-offwhite">{viabilidade.modeloRecomendadoLabel}</span>. Ou, se mantiver
+                      essas horas, considere um prazo um pouco maior.
+                    </span>
+                  </div>
+                )
+              )}
             </div>
 
             <div className="mt-5">
