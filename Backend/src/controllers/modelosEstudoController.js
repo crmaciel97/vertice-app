@@ -82,12 +82,17 @@ export async function definirModelo(req, res) {
   let blocosRemovidos = 0
 
   if (houveTroca) {
-    // Limpa o cronograma automático anterior (preserva protegidos e manuais).
+    // Limpa o cronograma anterior ao trocar de modelo. Removemos TODOS os blocos de
+    // ESTUDO não-protegidos (não só os com a flag gerado_automaticamente=true): blocos
+    // antigos criados antes dessa flag existir, ou gravados sem ela, ficavam presos e
+    // reapareciam a cada troca mesmo sem intervenção manual — era o bug relatado.
+    // Preservamos os protegidos (refeição/trabalho) e as outras categorias que o aluno
+    // montou à mão (sono, treino, etc.).
     const { data: removidos, error: erroDel } = await supabaseAdmin
       .from('availability_blocks')
       .delete()
       .eq('user_id', req.usuario.id)
-      .eq('gerado_automaticamente', true)
+      .eq('categoria', 'estudo')
       .eq('protegido', false)
       .select('id')
     if (erroDel) return res.status(500).json({ erro: erroDel.message })

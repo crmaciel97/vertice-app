@@ -180,7 +180,10 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
   // reserva 1 de 'revisao' — aproximação de simuladosPorSemana/intervalo de revisão
   // sem precisar de um agendamento tão granular quanto dias exatos.
   const novosBlocos = []
-  let indiceMateria = 0
+  // Começa a distribuição por uma matéria aleatória a cada geração: além de deixar o
+  // interleaving menos engessado, faz a agenda REGERADA ficar visivelmente diferente da
+  // anterior — assim o aluno percebe que ela foi de fato refeita (e não "travada").
+  let indiceMateria = metaBlocosPorMateria.length > 0 ? Math.floor(Math.random() * metaBlocosPorMateria.length) : 0
 
   for (const slot of slotsDisponiveis) {
     if (novosBlocos.length >= blocosNecessarios) break

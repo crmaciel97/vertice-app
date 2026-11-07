@@ -165,7 +165,7 @@ export default function PainelModeloEstudo({ targetExamId, aoAgendaGerada }) {
         titulo="Trocar modelo de estudo"
         mensagem={
           modeloParaTrocar
-            ? `Trocar para "${modelos[modeloParaTrocar].label}" vai apagar o cronograma automático atual e montar um novo. Seus blocos manuais e horários protegidos (refeição, trabalho) são mantidos.`
+            ? `Trocar para "${modelos[modeloParaTrocar].label}" vai apagar os blocos de ESTUDO atuais e montar um novo plano. Seus horários protegidos e as outras atividades (refeição, trabalho, sono, treino) são mantidos.`
             : ''
         }
         textoConfirmar="Trocar e regerar"

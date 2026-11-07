@@ -123,7 +123,11 @@ export default function VerticeIa() {
       {abaAtiva === 'incidencia' ? (
         <IncidenciaProvas />
       ) : (
-        <div className="mt-6">
+        // Coluna de altura fixa que ocupa o espaço entre o cabeçalho e a barra inferior:
+        // só o HISTÓRICO rola (barra de rolagem própria); o input fica colado embaixo.
+        // Antes, a página inteira rolava e sobrava um vazio preto abaixo do input no
+        // mobile — era o "resquício de layout solto" que o aluno via.
+        <div className="mt-6 flex flex-col" style={{ height: 'calc(100dvh - 15rem)', minHeight: '20rem' }}>
           <div className="flex flex-wrap gap-2">
             {MODOS.map((m) => (
               <button
@@ -138,7 +142,7 @@ export default function VerticeIa() {
             ))}
           </div>
 
-          <div ref={listaRef} className="mt-6 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+          <div ref={listaRef} className="mt-4 flex-1 space-y-4 overflow-y-auto pr-1">
             {carregandoHistorico ? (
               <div className="flex justify-center py-10">
                 <Simbolo size={28} className="animate-pulse opacity-40" />
@@ -180,13 +184,13 @@ export default function VerticeIa() {
             )}
           </div>
 
-          <form onSubmit={enviar} className="mt-6">
+          <form onSubmit={enviar} className="mt-4 shrink-0">
             <div className="card border-slate-2">
               <textarea
                 value={pergunta}
                 onChange={(e) => setPergunta(e.target.value)}
                 placeholder="Cole a questão ou descreva sua dúvida..."
-                rows={3}
+                rows={2}
                 className="w-full resize-none bg-transparent text-sm text-offwhite placeholder:text-muted focus:outline-none"
               />
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate pt-3">
