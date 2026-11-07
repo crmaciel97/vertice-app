@@ -28,6 +28,21 @@ async function pontosRestantesDoEdital(userId, targetExamId) {
   return { pontosRestantes: Math.max(0, pontosTotais - pontosFeitos), totalItens: itens.length }
 }
 
+// DELETE /modelos-estudo/agenda-estudo — limpa TODOS os blocos de estudo do aluno
+// (inclusive protegidos), dando um recomeço garantido. Usado pelo botão "Limpar agenda
+// de estudos" no Cronograma — o aluno pediu um jeito 100% confiável de zerar e remontar.
+// Não toca nas outras categorias (sono, trabalho, refeição, treino, livre).
+export async function limparAgendaEstudo(req, res) {
+  const { data, error } = await supabaseAdmin
+    .from('availability_blocks')
+    .delete()
+    .eq('user_id', req.usuario.id)
+    .eq('categoria', 'estudo')
+    .select('id')
+  if (error) return res.status(500).json({ erro: error.message })
+  res.json({ blocosRemovidos: data?.length ?? 0 })
+}
+
 // POST /modelos-estudo/viabilidade — recebe horas/semana, prazo (meses) e o modelo
 // escolhido; responde se dá tempo de fechar o edital e, se não, quantas horas/semana e
 // qual modelo seriam necessários. É o aviso pedido pelo usuário antes de montar a agenda.
@@ -93,7 +108,6 @@ export async function definirModelo(req, res) {
       .delete()
       .eq('user_id', req.usuario.id)
       .eq('categoria', 'estudo')
-      .eq('protegido', false)
       .select('id')
     if (erroDel) return res.status(500).json({ erro: erroDel.message })
     blocosRemovidos = removidos?.length ?? 0

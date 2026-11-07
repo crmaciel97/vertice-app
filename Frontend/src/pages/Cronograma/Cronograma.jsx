@@ -72,6 +72,22 @@ export default function Cronograma() {
     cronogramaApi.listar().then(setBlocos)
   }
 
+  const [limpando, setLimpando] = useState(false)
+  async function limparEstudo() {
+    if (!window.confirm('Isso vai apagar TODOS os blocos de Estudo da sua agenda (as outras atividades, como sono e trabalho, são mantidas). Deseja continuar?')) return
+    setLimpando(true)
+    try {
+      await modelosEstudoApi.limparAgendaEstudo()
+      // Remove localmente na hora e recarrega do servidor pra garantir consistência.
+      setBlocos((prev) => prev.filter((b) => b.categoria !== 'estudo'))
+      recarregarBlocos()
+    } finally {
+      setLimpando(false)
+    }
+  }
+
+  const temBlocoEstudo = blocos.some((b) => b.categoria === 'estudo')
+
   async function alternarProtegido(bloco) {
     const atualizado = await modelosEstudoApi.definirProtegido(bloco.id, !bloco.protegido)
     setBlocos((prev) => prev.map((b) => (b.id === bloco.id ? { ...b, ...atualizado } : b)))
@@ -171,6 +187,18 @@ export default function Cronograma() {
       <div className="mt-6">
         <PainelModeloEstudo targetExamId={concursoSelecionadoId} aoAgendaGerada={recarregarBlocos} />
       </div>
+
+      {temBlocoEstudo && (
+        <div className="mt-3 flex justify-end">
+          <button
+            onClick={limparEstudo}
+            disabled={limpando}
+            className="rounded-lg border border-danger/40 px-3 py-1.5 text-xs text-danger transition hover:bg-danger/10 disabled:opacity-60"
+          >
+            {limpando ? 'Limpando...' : 'Limpar agenda de estudos'}
+          </button>
+        </div>
+      )}
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
         {Object.entries(CATEGORIAS_PADRAO).map(([chave, { label, cor }]) => (

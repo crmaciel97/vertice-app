@@ -11,4 +11,5 @@ export const modelosEstudoApi = {
   gerarAgenda: (targetExamId, horasSemanais) => api.post('/modelos-estudo/gerar-agenda', { targetExamId, horasSemanais }),
   analisarViabilidade: (targetExamId, horasSemana, prazoMeses, modeloEscolhido) =>
     api.post('/modelos-estudo/viabilidade', { targetExamId, horasSemana, prazoMeses, modeloEscolhido }),
+  limparAgendaEstudo: () => api.del('/modelos-estudo/agenda-estudo'),
 }

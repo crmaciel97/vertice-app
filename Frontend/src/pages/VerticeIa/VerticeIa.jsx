@@ -94,18 +94,21 @@ export default function VerticeIa() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    // Página inteira travada na altura da tela (sem rolagem de página): cabeçalho/abas
+    // ficam fixos no topo e SÓ o histórico do chat rola, com uma única barra de rolagem.
+    // Antes a página inteira rolava, criando uma barra gigante e um vazio preto no mobile.
+    <div className="mx-auto flex max-w-3xl flex-col overflow-hidden" style={{ height: 'calc(100dvh - 8.5rem)', minHeight: '22rem' }}>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
           <p className="eyebrow">VÉRTICE IA</p>
-          <h1 className="mt-2 font-display text-3xl font-bold">Tutor de questões</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold">Tutor de questões</h1>
         </div>
         {concursos.length > 0 && (
           <SeletorConcurso concursos={concursos} valor={concursoSelecionadoId} aoMudar={setConcursoSelecionadoId} />
         )}
       </div>
 
-      <div className="mt-4 flex gap-2 border-b border-slate">
+      <div className="mt-3 flex shrink-0 gap-2 border-b border-slate">
         <button
           onClick={() => setAbaAtiva('chat')}
           className={`px-3 py-2 text-sm font-medium ${abaAtiva === 'chat' ? 'border-b-2 border-performance-green text-performance-green' : 'text-muted'}`}
@@ -121,14 +124,13 @@ export default function VerticeIa() {
       </div>
 
       {abaAtiva === 'incidencia' ? (
-        <IncidenciaProvas />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <IncidenciaProvas />
+        </div>
       ) : (
-        // Coluna de altura fixa que ocupa o espaço entre o cabeçalho e a barra inferior:
-        // só o HISTÓRICO rola (barra de rolagem própria); o input fica colado embaixo.
-        // Antes, a página inteira rolava e sobrava um vazio preto abaixo do input no
-        // mobile — era o "resquício de layout solto" que o aluno via.
-        <div className="mt-6 flex flex-col" style={{ height: 'calc(100dvh - 15rem)', minHeight: '20rem' }}>
-          <div className="flex flex-wrap gap-2">
+        // Só o HISTÓRICO rola (barra de rolagem própria); o input fica colado embaixo.
+        <div className="mt-4 flex min-h-0 flex-1 flex-col">
+          <div className="flex shrink-0 flex-wrap gap-2">
             {MODOS.map((m) => (
               <button
                 key={m.valor}
@@ -142,7 +144,7 @@ export default function VerticeIa() {
             ))}
           </div>
 
-          <div ref={listaRef} className="mt-4 flex-1 space-y-4 overflow-y-auto pr-1">
+          <div ref={listaRef} className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
             {carregandoHistorico ? (
               <div className="flex justify-center py-10">
                 <Simbolo size={28} className="animate-pulse opacity-40" />

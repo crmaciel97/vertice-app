@@ -147,11 +147,22 @@ export async function gerarAgendaAutomatica(userId, targetExamId, modeloEstudo, 
 
   const horasSemanais = horasSemanaisDesejadas ?? profile?.horas_semanais_disponiveis ?? config.faixaHoras.min
 
-  // 1) blocos existentes: protegidos nunca são tocados; o resto (vazio ou gerado
-  // automaticamente antes) vira "disponível" pra nova geração.
+  // 1) blocos existentes. Regra de limpeza (corrigida):
+  //    - TODO bloco de ESTUDO é removido, mesmo protegido — a agenda de estudo é sempre
+  //      remontada do zero. Era isso que faltava: blocos de estudo antigos/protegidos
+  //      ficavam presos e reapareciam sempre iguais, sem o gerador conseguir substituí-los.
+  //    - Blocos de OUTRAS categorias (sono, trabalho, refeição, treino, livre): os
+  //      protegidos são mantidos (horário intocável do aluno); os não-protegidos liberam
+  //      o horário pra virar estudo.
   const { data: blocosExistentes } = await supabaseAdmin.from('availability_blocks').select('*').eq('user_id', userId)
-  const idsParaRemover = (blocosExistentes ?? []).filter((b) => !b.protegido).map((b) => b.id)
-  const slotsDisponiveis = listarSlotsLivres(blocosExistentes, {
+  const idsParaRemover = (blocosExistentes ?? [])
+    .filter((b) => b.categoria === 'estudo' || !b.protegido)
+    .map((b) => b.id)
+  // Pro cálculo de slots livres, só os blocos PROTEGIDOS de outras categorias ocupam
+  // horário (os de estudo vão todos sair). Assim os horários dos estudos antigos voltam
+  // a ficar disponíveis para a nova geração.
+  const blocosQueOcupamHorario = (blocosExistentes ?? []).filter((b) => b.protegido && b.categoria !== 'estudo')
+  const slotsDisponiveis = listarSlotsLivres(blocosQueOcupamHorario, {
     horaInicioEstudo: profile?.hora_inicio_estudo,
     horaFimEstudo: profile?.hora_fim_estudo,
     incluirFimDeSemana: profile?.incluir_fim_de_semana,
