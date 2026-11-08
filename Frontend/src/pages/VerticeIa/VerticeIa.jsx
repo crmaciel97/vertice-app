@@ -94,24 +94,20 @@ export default function VerticeIa() {
   }
 
   return (
-    // Chat travado na altura VISÍVEL da tela, sem rolagem de página.
-    //
-    // O layout global envolve a página num <main> com min-h-screen + pt-6/pb-24. No
-    // mobile, min-h-screen (100vh) é MAIOR que a área realmente visível (100dvh, que
-    // desconta a barra dinâmica do navegador) — e era isso que criava o vazio preto que
-    // rolava embaixo do input. Aqui a gente:
-    //   - anula o padding do <main> com margens negativas (-mt-6 / -mb-24, e md: os do
-    //     desktop) e devolve o respiro por dentro;
-    //   - fixa a altura em 100dvh menos só o cabeçalho superior do app;
-    //   - deixa só o histórico rolar (uma única barra), com o input colado embaixo.
+    // SOLUÇÃO DEFINITIVA do vazio rolável no mobile: a tela do Vértice IA é FIXA
+    // (position: fixed), presa exatamente à área visível entre a topbar e a barra
+    // inferior. Como um elemento fixed sai do fluxo da página, ele NÃO empurra o
+    // documento nem cria espaço rolável embaixo — acaba de vez o "vazio preto" que
+    // sobrava abaixo do input. Só o histórico rola, com uma única barra.
+    //   - Mobile: top 3.5rem (abaixo da topbar), bottom 3.75rem (acima da barra de navegação).
+    //   - Desktop (md): sem topbar/nav; cola no topo/baixo e à direita da sidebar (16rem).
     <div
-      className="-mx-4 -mb-24 -mt-6 flex flex-col overflow-hidden px-4 pt-3 sm:-mx-6 sm:px-6 md:-mb-8 md:-mt-8 md:px-0 md:pt-0"
-      style={{ height: 'calc(100dvh - 4.5rem)' }}
+      className="fixed inset-x-0 bottom-[3.75rem] top-14 z-10 flex flex-col overflow-hidden bg-obsidian px-4 pt-3 sm:px-6 md:bottom-0 md:left-64 md:right-0 md:top-0 md:px-8 md:pt-8"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-hidden">
+      <div className="mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">VÉRTICE IA · v3</p>
+          <p className="eyebrow">VÉRTICE IA · v4</p>
           <h1 className="mt-1 font-display text-2xl font-bold">Tutor de questões</h1>
         </div>
         {concursos.length > 0 && (
