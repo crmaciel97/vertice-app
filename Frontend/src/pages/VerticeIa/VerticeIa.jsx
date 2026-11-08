@@ -94,13 +94,24 @@ export default function VerticeIa() {
   }
 
   return (
-    // Página inteira travada na altura da tela (sem rolagem de página): cabeçalho/abas
-    // ficam fixos no topo e SÓ o histórico do chat rola, com uma única barra de rolagem.
-    // Antes a página inteira rolava, criando uma barra gigante e um vazio preto no mobile.
-    <div className="mx-auto flex max-w-3xl flex-col overflow-hidden" style={{ height: 'calc(100dvh - 11rem)', minHeight: '20rem' }}>
+    // Chat travado na altura VISÍVEL da tela, sem rolagem de página.
+    //
+    // O layout global envolve a página num <main> com min-h-screen + pt-6/pb-24. No
+    // mobile, min-h-screen (100vh) é MAIOR que a área realmente visível (100dvh, que
+    // desconta a barra dinâmica do navegador) — e era isso que criava o vazio preto que
+    // rolava embaixo do input. Aqui a gente:
+    //   - anula o padding do <main> com margens negativas (-mt-6 / -mb-24, e md: os do
+    //     desktop) e devolve o respiro por dentro;
+    //   - fixa a altura em 100dvh menos só o cabeçalho superior do app;
+    //   - deixa só o histórico rolar (uma única barra), com o input colado embaixo.
+    <div
+      className="-mx-4 -mb-24 -mt-6 flex flex-col overflow-hidden px-4 pt-3 sm:-mx-6 sm:px-6 md:-mb-8 md:-mt-8 md:px-0 md:pt-0"
+      style={{ height: 'calc(100dvh - 4.5rem)' }}
+    >
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">VÉRTICE IA · v2</p>
+          <p className="eyebrow">VÉRTICE IA · v3</p>
           <h1 className="mt-1 font-display text-2xl font-bold">Tutor de questões</h1>
         </div>
         {concursos.length > 0 && (
@@ -234,6 +245,7 @@ export default function VerticeIa() {
           </form>
         </div>
       )}
+      </div>
 
       <ModalAdicionarErro
         aberto={!!interacaoParaErro}
