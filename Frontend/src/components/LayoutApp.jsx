@@ -134,9 +134,13 @@ export default function LayoutApp() {
   const email = profile?.email
 
   return (
-    <div className="flex min-h-screen">
+    // App shell com a altura EXATA da área visível (100dvh) e sem rolagem do <body>:
+    // quem rola é o <main> (abaixo), não o documento. No mobile isso evita que o
+    // documento fique mais alto que a tela (100vh > área visível), que era o que deixava
+    // um vazio preto rolável abaixo do conteúdo — sobretudo na aba do Vértice IA.
+    <div className="flex h-[100dvh] overflow-hidden">
       {/* Sidebar desktop */}
-      <aside className="hidden w-64 flex-shrink-0 flex-col border-r border-slate bg-graphite/60 backdrop-blur-sm md:flex">
+      <aside className="hidden w-64 flex-shrink-0 flex-col overflow-y-auto border-r border-slate bg-graphite/60 backdrop-blur-sm md:flex">
         <div className="p-6">
           <Logo size={26} />
         </div>
@@ -169,9 +173,9 @@ export default function LayoutApp() {
         </>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Topbar mobile */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate bg-obsidian/80 px-4 py-3 backdrop-blur-md md:hidden">
+        <header className="flex shrink-0 items-center justify-between border-b border-slate bg-obsidian/80 px-4 py-3 backdrop-blur-md md:hidden">
           <button
             onClick={() => setDrawerAberto(true)}
             className="flex items-center gap-2 rounded-lg border border-slate-2 bg-graphite px-3 py-1.5 text-sm font-medium text-offwhite transition hover:border-performance-green/40"
@@ -191,11 +195,15 @@ export default function LayoutApp() {
           </div>
         )}
 
-        {/* pb-24 no mobile: espaço para a barra inferior fixa não cobrir o conteúdo. */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-8 md:pt-8">
-          {/* key por rota: reinicia a animação de entrada a cada navegação. */}
-          <div key={location.pathname} className="animate-fade-up">
-            <Outlet />
+        {/* main é o container que ROLA (não o body). min-h-0 deixa ele encolher dentro
+            do flex pra o overflow interno funcionar. pb-24 no mobile reserva espaço pra
+            barra inferior fixa; pt-6 dá respiro no topo. */}
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-6 md:pb-8 md:pt-8">
+            {/* key por rota: reinicia a animação de entrada a cada navegação. */}
+            <div key={location.pathname} className="animate-fade-up">
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>
