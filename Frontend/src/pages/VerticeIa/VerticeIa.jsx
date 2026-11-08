@@ -97,10 +97,10 @@ export default function VerticeIa() {
     // Página inteira travada na altura da tela (sem rolagem de página): cabeçalho/abas
     // ficam fixos no topo e SÓ o histórico do chat rola, com uma única barra de rolagem.
     // Antes a página inteira rolava, criando uma barra gigante e um vazio preto no mobile.
-    <div className="mx-auto flex max-w-3xl flex-col overflow-hidden" style={{ height: 'calc(100dvh - 8.5rem)', minHeight: '22rem' }}>
+    <div className="mx-auto flex max-w-3xl flex-col overflow-hidden" style={{ height: 'calc(100dvh - 11rem)', minHeight: '20rem' }}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">VÉRTICE IA</p>
+          <p className="eyebrow">VÉRTICE IA · v2</p>
           <h1 className="mt-1 font-display text-2xl font-bold">Tutor de questões</h1>
         </div>
         {concursos.length > 0 && (
