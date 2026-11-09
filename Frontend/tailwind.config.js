@@ -29,9 +29,14 @@ export default {
         'brand-gradient': 'linear-gradient(135deg, #B6F500, #44D7FF)',
       },
       keyframes: {
+        // IMPORTANTE: sem transform no estado final. Um transform diferente de "none"
+        // (mesmo translateY(0)) transforma o elemento em "containing block" de
+        // descendentes position:fixed — e isso quebrava a tela fixa do Vértice IA
+        // (o chat colapsava num filete). margin-top animado dá o mesmo efeito visual de
+        // "subir ao aparecer" sem criar containing block.
         'fade-up': {
-          '0%': { opacity: '0', transform: 'translateY(8px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
+          '0%': { opacity: '0', marginTop: '8px' },
+          '100%': { opacity: '1', marginTop: '0' },
         },
         'fade-in': {
           '0%': { opacity: '0' },

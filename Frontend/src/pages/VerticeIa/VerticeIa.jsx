@@ -107,7 +107,7 @@ export default function VerticeIa() {
       <div className="mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">VÉRTICE IA · v5</p>
+          <p className="eyebrow">VÉRTICE IA · v6</p>
           <h1 className="mt-1 font-display text-2xl font-bold">Tutor de questões</h1>
         </div>
         {concursos.length > 0 && (
