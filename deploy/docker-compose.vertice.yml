@@ -1,0 +1,37 @@
+# docker-compose para o Vértice (backend + frontend).
+# Roda em /opt/vertice/vertice-app DEPOIS que o Supabase self-hosted estiver de pé.
+# O Supabase fica na rede "supabase_default"; este compose cria "vertice_net".
+# Nginx do sistema faz o proxy externo (443/80) → containers internos.
+
+services:
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    image: vertice-backend:latest
+    container_name: vertice-backend
+    restart: unless-stopped
+    env_file: ./Backend/.env.production   # crie este arquivo — veja etapa 5
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+    ports:
+      - "127.0.0.1:3333:3333"
+    networks:
+      - vertice_net
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    image: vertice-frontend:latest
+    container_name: vertice-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - vertice_net
+
+networks:
+  vertice_net:
+    driver: bridge
