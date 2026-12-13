@@ -140,7 +140,7 @@ export default function LayoutApp() {
     // um vazio preto rolável abaixo do conteúdo — sobretudo na aba do Vértice IA.
     <div className="flex h-[100dvh] overflow-hidden">
       {/* Sidebar desktop */}
-      <aside className="hidden w-64 flex-shrink-0 flex-col overflow-y-auto border-r border-slate bg-graphite/60 backdrop-blur-sm md:flex">
+      <aside className="hidden w-64 flex-shrink-0 flex-col overflow-y-auto border-r border-slate bg-graphite md:flex">
         <div className="p-6">
           <Logo size={26} />
         </div>
@@ -152,7 +152,7 @@ export default function LayoutApp() {
       {drawerAberto && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-obsidian/70 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-40 bg-obsidian/70 md:hidden"
             onClick={() => setDrawerAberto(false)}
             aria-hidden="true"
           />
@@ -175,7 +175,7 @@ export default function LayoutApp() {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Topbar mobile */}
-        <header className="flex shrink-0 items-center justify-between border-b border-slate bg-obsidian/80 px-4 py-3 backdrop-blur-md md:hidden">
+        <header className="flex shrink-0 items-center justify-between border-b border-slate bg-obsidian px-4 py-3 md:hidden">
           <button
             onClick={() => setDrawerAberto(true)}
             className="flex items-center gap-2 rounded-lg border border-slate-2 bg-graphite px-3 py-1.5 text-sm font-medium text-offwhite transition hover:border-performance-green/40"
@@ -184,7 +184,7 @@ export default function LayoutApp() {
             <Icone nome="menu" className="h-5 w-5" />
             Menu
           </button>
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-gradient text-xs font-bold text-obsidian">
+          <span className="grid h-8 w-8 place-items-center rounded-full border border-slate-2 bg-slate text-xs font-bold text-offwhite">
             {iniciais(nome, email)}
           </span>
         </header>
@@ -210,7 +210,7 @@ export default function LayoutApp() {
 
       {/* Barra de navegação inferior (mobile) — sempre visível, padrão de app nativo.
           4 atalhos principais + "Menu" que abre o drawer com todas as abas. */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-slate bg-obsidian/95 backdrop-blur-md md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-slate bg-obsidian md:hidden">
         {ITENS_BOTTOM.map((item) => (
           <NavLink
             key={item.path}
@@ -243,7 +243,7 @@ function PerfilRodape({ nome, email, profile, logout }) {
   return (
     <div className="border-t border-slate p-3">
       <div className="flex items-center gap-3 rounded-xl px-2 py-2">
-        <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full bg-brand-gradient text-sm font-bold text-obsidian">
+        <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full border border-slate-2 bg-slate text-sm font-bold text-offwhite">
           {iniciais(nome, email)}
         </span>
         <div className="min-w-0 flex-1">

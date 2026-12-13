@@ -54,8 +54,8 @@ export default function TourBoasVindas() {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-      <div className="absolute inset-0 animate-fade-in bg-obsidian/85 backdrop-blur-sm" onClick={fechar} />
-      <div className="card relative w-full max-w-md animate-fade-up border-slate-2 text-center shadow-2xl ring-glow">
+      <div className="absolute inset-0 animate-fade-in bg-obsidian/85" onClick={fechar} />
+      <div className="card relative w-full max-w-md animate-fade-up border-slate-2 text-center shadow-2xl ring-1 ring-performance-green/30">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-performance-green/30 bg-performance-green/5 text-performance-green">
           <Icone nome={p.icone} className="h-7 w-7" />
         </div>

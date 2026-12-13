@@ -1,14 +1,28 @@
-export default function Input({ label, error, className = '', ...props }) {
+import { useId } from 'react'
+
+export default function Input({ label, error, ajuda, className = '', id, ...props }) {
+  const idGerado = useId()
+  const idCampo = id ?? idGerado
+  const idMensagem = `${idCampo}-msg`
   return (
-    <label className="block">
-      {label && <span className="mb-1.5 block font-display text-sm font-medium text-offwhite">{label}</span>}
+    <div>
+      {label && (
+        <label htmlFor={idCampo} className="mb-1.5 block font-display text-sm font-medium text-offwhite">
+          {label}
+        </label>
+      )}
       <input
-        className={`w-full rounded-lg border bg-obsidian px-4 py-2.5 text-offwhite transition-colors placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-performance-green/40 ${
-          error ? 'border-danger' : 'border-slate-2 hover:border-slate focus:border-performance-green/50'
-        } ${className}`}
+        id={idCampo}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || ajuda ? idMensagem : undefined}
+        className={`campo ${error ? 'campo-erro' : ''} ${className}`}
         {...props}
       />
-      {error && <span className="mt-1 block text-xs text-danger">{error}</span>}
-    </label>
+      {(error || ajuda) && (
+        <span id={idMensagem} className={`mt-1 block text-xs ${error ? 'text-danger' : 'text-muted'}`}>
+          {error || ajuda}
+        </span>
+      )}
+    </div>
   )
 }

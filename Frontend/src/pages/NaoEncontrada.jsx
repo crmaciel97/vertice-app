@@ -8,7 +8,7 @@ export default function NaoEncontrada() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
       <Simbolo size={56} className="opacity-60" />
-      <p className="mt-6 font-mono text-6xl font-bold text-gradient">404</p>
+      <p className="mt-6 font-mono text-6xl font-bold text-performance-green">404</p>
       <h1 className="mt-3 font-display text-2xl font-bold text-offwhite">Página não encontrada</h1>
       <p className="mt-2 max-w-sm text-sm text-muted">
         O endereço que você tentou abrir não existe ou foi movido. Vamos te levar de volta ao caminho certo.

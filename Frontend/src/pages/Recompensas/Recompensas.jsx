@@ -109,7 +109,7 @@ export default function Recompensas() {
     <div className="mx-auto max-w-2xl">
       <p className="eyebrow">RECOMPENSAS</p>
       <h1 className="mt-2 font-display text-3xl font-bold">
-        Estude. Conquiste. <span className="text-gradient">Aproveite sem culpa.</span>
+        Estude. Conquiste. <span className="text-performance-green">Aproveite sem culpa.</span>
       </h1>
       <p className="mt-2 text-sm text-muted">
         Cada hora de estudo, questão e simulado vira esforço acumulado. Use esse esforço para liberar o que você ama fazer —
@@ -117,7 +117,7 @@ export default function Recompensas() {
       </p>
 
       {/* Saldo de esforço */}
-      <div className="card mt-6 border-performance-green/30 bg-performance-green/5 text-center ring-glow">
+      <div className="card mt-6 border-performance-green/30 bg-performance-green/5 text-center ring-1 ring-performance-green/30">
         <p className="eyebrow justify-center flex">SEU ESFORÇO ACUMULADO</p>
         <p className="mt-2 font-mono text-5xl font-bold text-performance-green">{dados.saldo}</p>
         <p className="mt-1 text-sm text-muted">V-Points · {dados.totalResgates} benefício(s) já liberado(s)</p>
@@ -179,7 +179,7 @@ export default function Recompensas() {
           return (
             <div
               key={r.id}
-              className={`card border-slate-2 transition-all ${podeResgatar ? 'border-performance-green/40 ring-glow' : ''}`}
+              className={`card border-slate-2 transition-all ${podeResgatar ? 'border-performance-green/40 ring-1 ring-performance-green/30' : ''}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -290,8 +290,8 @@ export default function Recompensas() {
       {/* Celebração ao liberar */}
       {celebrar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setCelebrar(null)}>
-          <div className="absolute inset-0 animate-fade-in bg-obsidian/80 backdrop-blur-sm" />
-          <div className="card relative animate-fade-up border-performance-green/40 text-center ring-glow">
+          <div className="absolute inset-0 animate-fade-in bg-obsidian -sm" />
+          <div className="card relative animate-fade-up border-performance-green/40 text-center ring-1 ring-performance-green/30">
             <div className="text-5xl">{(CATEGORIAS[celebrar.categoria] ?? CATEGORIAS.outro).emoji}</div>
             <p className="mt-3 font-display text-xl font-bold text-performance-green">Benefício liberado!</p>
             <p className="mt-1 text-sm text-offwhite">{celebrar.nome}</p>

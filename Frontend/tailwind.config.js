@@ -4,29 +4,26 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      // Paleta oficial da marca Vértice (ver Brand Book).
-      // Dark mode é o padrão do produto — essas cores vivem sobretudo em bg-obsidian/bg-graphite.
+      // Tokens definidos como variáveis em styles/index.css (:root). Os nomes antigos
+      // continuam valendo para não quebrar páginas; o papel de cada um está ao lado.
       colors: {
-        obsidian: '#0B0F14',
-        graphite: '#151B23',
+        obsidian: 'rgb(var(--c-fundo) / <alpha-value>)', // fundo da página
+        graphite: 'rgb(var(--c-superficie) / <alpha-value>)', // cartões e painéis
         slate: {
-          DEFAULT: '#232C38',
-          2: '#2C3644',
+          DEFAULT: 'rgb(var(--c-linha) / <alpha-value>)', // bordas
+          2: 'rgb(var(--c-linha-forte) / <alpha-value>)', // bordas de controle
         },
-        offwhite: '#F4F6F8',
-        muted: '#8A93A0',
-        'performance-green': '#B6F500',
-        'electric-cyan': '#44D7FF',
-        amber: '#FFB84D',
-        danger: '#FF5D62',
+        offwhite: 'rgb(var(--c-texto) / <alpha-value>)',
+        muted: 'rgb(var(--c-texto-2) / <alpha-value>)',
+        'performance-green': 'rgb(var(--c-acao) / <alpha-value>)', // ação e progresso
+        'electric-cyan': 'rgb(var(--c-dado) / <alpha-value>)', // só dado/gráfico
+        amber: 'rgb(var(--c-alerta) / <alpha-value>)', // revisão atrasada
+        danger: 'rgb(var(--c-erro) / <alpha-value>)',
       },
       fontFamily: {
         display: ['Sora', 'sans-serif'],
         body: ['Inter', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
-      },
-      backgroundImage: {
-        'brand-gradient': 'linear-gradient(135deg, #B6F500, #44D7FF)',
       },
       keyframes: {
         // IMPORTANTE: sem transform no estado final. Um transform diferente de "none"

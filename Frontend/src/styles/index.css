@@ -3,59 +3,140 @@
 @tailwind utilities;
 
 @layer base {
+  /* Tokens de cor em canais RGB, para o Tailwind aplicar opacidade (bg-obsidian/80).
+     Papel de cada um em tailwind.config.js. Contraste conferido em AA. */
+  :root {
+    --c-fundo: 11 15 20;
+    --c-superficie: 21 27 35;
+    --c-linha: 35 44 56;
+    --c-linha-forte: 44 54 68;
+    --c-texto: 244 246 248;
+    --c-texto-2: 138 147 160;
+    --c-acao: 182 245 0;
+    --c-dado: 68 215 255;
+    --c-alerta: 255 184 77;
+    --c-erro: 255 93 98;
+    color-scheme: dark;
+  }
+
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    /* Fundo com os dois glows sutis (verde e ciano) descritos no Brand Book. */
-    background:
-      radial-gradient(ellipse 900px 500px at 10% -5%, rgba(182, 245, 0, 0.06), transparent),
-      radial-gradient(ellipse 800px 500px at 90% 10%, rgba(68, 215, 255, 0.06), transparent),
-      #0b0f14;
+    background: rgb(var(--c-fundo));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-acao));
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
+  /* Botões: altura mínima de 44px (área de toque). */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-performance-green px-5 py-3 font-display font-semibold text-obsidian transition hover:brightness-110 active:brightness-95;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-performance-green px-5 py-2.5 font-display font-semibold text-obsidian transition hover:brightness-110 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-2 bg-graphite px-5 py-3 font-display font-semibold text-offwhite transition hover:border-slate-2 hover:bg-slate;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-2 bg-graphite px-5 py-2.5 font-display font-semibold text-offwhite transition hover:bg-slate disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-display font-semibold text-muted transition hover:bg-graphite hover:text-offwhite disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-danger/40 bg-danger/10 px-5 py-2.5 font-display font-semibold text-danger transition hover:bg-danger/20 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .card {
-    @apply rounded-2xl border border-slate bg-graphite p-6 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.6)];
+    @apply rounded-2xl border border-slate bg-graphite p-6;
   }
 
-  /* Cartão interativo: leve elevação e borda que acende no hover. */
   .card-hover {
-    @apply card transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-2 hover:shadow-[0_20px_45px_-20px_rgba(0,0,0,0.75)];
+    @apply card transition-colors duration-150 hover:border-slate-2;
   }
 
-  /* Superfície de vidro: usada em headers/overlays sobre o fundo com glow. */
-  .glass {
-    @apply border border-white/5 bg-graphite/60 backdrop-blur-md;
+  /* Campo de formulário para input, select e textarea. */
+  .campo {
+    @apply w-full rounded-lg border border-slate-2 bg-obsidian px-4 py-2.5 text-offwhite transition-colors placeholder:text-muted hover:border-muted/40 focus:border-performance-green/60 focus:outline-none focus:ring-2 focus:ring-performance-green/30 disabled:opacity-50;
+  }
+  .campo-erro {
+    @apply border-danger focus:border-danger focus:ring-danger/30;
   }
 
-  /* Texto com o gradiente da marca (títulos de destaque). */
-  .text-gradient {
-    @apply bg-brand-gradient bg-clip-text text-transparent;
+  .eyebrow {
+    @apply font-mono text-xs uppercase tracking-wide text-performance-green;
   }
 
-  /* Contorno que acende em verde (foco/realce tecnológico). */
-  .ring-glow {
-    @apply ring-1 ring-performance-green/30 shadow-[0_0_24px_-6px_rgba(182,245,0,0.35)];
+  /* Números de meta, tempo e percentual: algarismos de mesma largura. */
+  .num {
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Pílula/etiqueta monoespaçada. */
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full border border-slate-2 bg-obsidian/60 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wide text-muted;
   }
 
-  /* Flashcard com virada 3D (frente/verso), estilo Anki/Quizlet. A cena tem perspectiva;
-     o .flashcard-3d gira em Y; as duas faces ficam sobrepostas com backface escondida. */
+  /* Etiqueta de estado. */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide;
+  }
+  .badge-acao {
+    @apply badge bg-performance-green/10 text-performance-green;
+  }
+  .badge-dado {
+    @apply badge bg-electric-cyan/10 text-electric-cyan;
+  }
+  .badge-alerta {
+    @apply badge bg-amber/10 text-amber;
+  }
+  .badge-erro {
+    @apply badge bg-danger/10 text-danger;
+  }
+  .badge-neutro {
+    @apply badge bg-slate text-muted;
+  }
+
+  .barra-progresso {
+    @apply h-2 w-full overflow-hidden rounded-full bg-slate;
+  }
+  .barra-progresso > span {
+    @apply block h-full rounded-full bg-performance-green transition-[width] duration-500;
+  }
+
+  .tabela {
+    @apply w-full border-collapse text-sm;
+  }
+  /* :where() zera a especificidade, para text-right e cores aplicadas na célula valerem. */
+  .tabela :where(th) {
+    @apply border-b border-slate px-3 py-2 text-left font-mono text-[11px] font-medium uppercase tracking-wide text-muted;
+  }
+  .tabela :where(td) {
+    @apply border-b border-slate/60 px-3 py-2.5 text-offwhite;
+  }
+
+  .esqueleto {
+    @apply animate-pulse rounded-lg bg-slate/70;
+  }
+
+  /* Flashcard com virada 3D (frente/verso). */
   .flashcard-cena {
     perspective: 1400px;
   }
@@ -74,37 +155,8 @@
   .flashcard-verso {
     transform: rotateY(180deg);
   }
-}
 
-/* Impressão: ao gerar PDF de um relatório, esconde tudo menos a área .area-impressao,
-   e imprime em fundo branco com texto escuro (economiza tinta e fica profissional). */
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  .area-impressao,
-  .area-impressao * {
-    visibility: visible;
-  }
-  .area-impressao {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    background: #fff !important;
-    color: #111 !important;
-    padding: 24px;
-  }
-  .nao-imprimir {
-    display: none !important;
-  }
-
-  .eyebrow {
-    @apply font-mono text-xs tracking-wide text-performance-green;
-  }
-
-  /* Markdown das respostas do Vértice IA (react-markdown) — sem plugin de typography,
-     só os elementos que a IA de fato usa: parágrafo, negrito, listas, código inline. */
+  /* Markdown das respostas do Vértice IA (react-markdown). */
   .prose-vertice p {
     @apply mb-2 leading-relaxed last:mb-0;
   }
@@ -123,12 +175,9 @@
   .prose-vertice blockquote {
     @apply my-2 border-l-2 border-performance-green/40 pl-3 text-muted;
   }
-  /* Fórmulas em destaque ($$...$$): respiram e rolam na horizontal se forem largas,
-     em vez de estourar a largura do balão de resposta. */
   .prose-vertice .katex-display {
     @apply my-3 overflow-x-auto overflow-y-hidden py-1;
   }
-  /* Tabelas do GFM (ex.: comparação de métodos de resolução). */
   .prose-vertice table {
     @apply my-3 w-full border-collapse overflow-hidden rounded-lg text-sm;
   }
@@ -162,5 +211,28 @@
   .prose-vertice h2,
   .prose-vertice h3 {
     @apply mb-1.5 mt-3 font-display font-semibold text-offwhite first:mt-0;
+  }
+}
+
+/* Impressão de relatórios: só a .area-impressao, em fundo branco. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .area-impressao,
+  .area-impressao * {
+    visibility: visible;
+  }
+  .area-impressao {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #fff !important;
+    color: #111 !important;
+    padding: 24px;
+  }
+  .nao-imprimir {
+    display: none !important;
   }
 }

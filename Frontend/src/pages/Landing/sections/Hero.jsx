@@ -1,11 +1,9 @@
 import { Link } from 'react-router-dom'
 import { Simbolo } from '../../../components/Logo.jsx'
-import FundoTec from './FundoTec.jsx'
 
 export default function Hero() {
   return (
     <section className="relative overflow-hidden px-6 pb-20 pt-28 md:pt-36">
-      <FundoTec />
       <div className="mx-auto max-w-5xl text-center">
         <p className="eyebrow animate-fade-up justify-center inline-flex items-center gap-2 rounded-full border border-performance-green/20 bg-graphite/60 px-4 py-1.5 ring-1 ring-performance-green/10">
           <Simbolo size={14} />
@@ -13,7 +11,7 @@ export default function Hero() {
         </p>
 
         <h1 className="animate-fade-up mt-8 font-display text-4xl font-extrabold leading-[1.1] tracking-tight md:text-6xl">
-          O ponto onde <span className="bg-brand-gradient bg-clip-text text-transparent">esforço</span>
+          O ponto onde <span className="text-performance-green">esforço</span>
           <br className="hidden md:block" /> vira aprovação.
         </h1>
 
@@ -44,7 +42,6 @@ export default function Hero() {
 
       {/* Mockup do card "Hoje" — a decisão de produto mais importante do Vértice */}
       <div className="relative mx-auto mt-16 max-w-2xl">
-        <div className="absolute inset-x-8 -bottom-6 h-24 rounded-full bg-performance-green/10 blur-3xl" />
         <div className="card relative border-slate-2 text-left shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]">
           <div className="flex items-center justify-between">
             <p className="eyebrow">HOJE, SÓ FAÇA ISSO</p>

@@ -6,7 +6,7 @@ export default function CabecalhoPagina({ eyebrow, titulo, destaque, subtitulo, 
       <div>
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">
-          {titulo} {destaque && <span className="text-gradient">{destaque}</span>}
+          {titulo} {destaque}
         </h1>
         {subtitulo && <p className="mt-1.5 max-w-xl text-sm text-muted">{subtitulo}</p>}
       </div>

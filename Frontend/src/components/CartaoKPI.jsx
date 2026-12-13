@@ -19,7 +19,7 @@ export default function CartaoKPI({ eyebrow, valor, legenda, icone, acento = 'ne
         <p className="eyebrow">{eyebrow}</p>
         {icone && <Icone nome={icone} className={`h-4 w-4 ${a.texto} opacity-70`} />}
       </div>
-      <p className={`mt-2 font-mono text-3xl font-bold ${a.texto}`}>{valor}</p>
+      <p className={`num mt-2 font-display text-3xl font-bold tracking-tight ${a.texto}`}>{valor}</p>
       {legenda && <p className="mt-1 text-xs text-muted">{legenda}</p>}
     </div>
   )

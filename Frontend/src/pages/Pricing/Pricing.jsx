@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Header from '../Landing/sections/Header.jsx'
 import Footer from '../Landing/sections/Footer.jsx'
-import FundoTec from '../Landing/sections/FundoTec.jsx'
 import { PLANOS, formatarReais, precoMensalNoAnual, precoComDesconto, blackFridayAtiva, BLACK_FRIDAY_PERCENTUAL } from '../../data/planos.js'
 import useTituloPagina from '../../hooks/useTituloPagina.js'
 
@@ -39,11 +38,10 @@ export default function Pricing() {
       <Header />
 
       <section className="relative overflow-hidden px-6 pb-16 pt-20 md:pt-28">
-        <FundoTec />
         <div className="mx-auto max-w-3xl text-center">
           <p className="eyebrow justify-center flex">PLANOS</p>
           <h1 className="mt-3 font-display text-4xl font-extrabold leading-tight tracking-tight md:text-5xl">
-            Invista no que <span className="text-gradient">decide sua aprovação.</span>
+            Invista no que <span className="text-performance-green">decide sua aprovação.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
             Comece grátis por 7 dias no Performance. Sem cartão de crédito, cancele quando quiser.
@@ -90,7 +88,7 @@ export default function Pricing() {
               <div
                 key={p.id}
                 className={`flex flex-col ${
-                  p.destaque ? 'card border-performance-green ring-glow md:-translate-y-2' : 'card-hover'
+                  p.destaque ? 'card border-performance-green ring-1 ring-performance-green/30 md:-translate-y-2' : 'card-hover'
                 }`}
               >
                 {p.destaque && (

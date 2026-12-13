@@ -205,7 +205,7 @@ export default function EditalRevisar() {
 
       {erro && <p className="mt-4 text-sm text-danger">{erro}</p>}
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-slate bg-obsidian/95 p-4 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 border-t border-slate bg-obsidian p-4">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
           <button onClick={() => navigate('/edital')} className="text-sm text-muted hover:text-offwhite">
             Cancelar

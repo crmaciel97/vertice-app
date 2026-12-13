@@ -18,7 +18,7 @@ export default function RelatorioDesempenho({ dados, concurso, periodoLabel, aoF
   const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-obsidian/90 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[70] overflow-y-auto bg-obsidian/90">
       {/* Barra de ações (não entra na impressão) */}
       <div className="nao-imprimir sticky top-0 flex items-center justify-between border-b border-slate bg-graphite px-6 py-3">
         <p className="font-display font-semibold text-offwhite">Pré-visualização do relatório</p>

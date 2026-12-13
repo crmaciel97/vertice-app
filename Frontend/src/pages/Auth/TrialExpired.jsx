@@ -32,7 +32,7 @@ export default function TrialExpired() {
           {PLANOS.map((p) => {
             const precoFinal = precoComDesconto(p.precoMensal)
             return (
-              <div key={p.id} className={`card ${p.destaque ? 'border-performance-green ring-glow' : ''}`}>
+              <div key={p.id} className={`card ${p.destaque ? 'border-performance-green ring-1 ring-performance-green/30' : ''}`}>
                 <h3 className="font-display font-semibold">{p.nome}</h3>
                 <p className="mt-2 whitespace-nowrap">
                   {bf && (

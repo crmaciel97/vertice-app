@@ -24,7 +24,7 @@ export default function Planos() {
             <div
               key={p.id}
               className={`flex flex-col ${
-                p.destaque ? 'card border-performance-green ring-glow md:-translate-y-2' : 'card-hover'
+                p.destaque ? 'card border-performance-green ring-1 ring-performance-green/30 md:-translate-y-2' : 'card-hover'
               }`}
             >
               {p.destaque && (

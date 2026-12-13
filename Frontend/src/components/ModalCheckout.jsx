@@ -56,7 +56,7 @@ export default function ModalCheckout({ plano, aoFechar }) {
   return (
     <Portal>
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 animate-fade-in bg-obsidian/80 backdrop-blur-sm" onClick={() => !enviando && aoFechar?.()} />
+      <div className="absolute inset-0 animate-fade-in bg-obsidian -sm" onClick={() => !enviando && aoFechar?.()} />
       <div role="dialog" aria-modal="true" className="card relative w-full max-w-sm animate-fade-up border-slate-2 shadow-2xl">
         <p className="eyebrow">ASSINAR</p>
         <h2 className="mt-1 font-display text-lg font-bold text-offwhite">Plano {plano.nome}</h2>

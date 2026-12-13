@@ -3,7 +3,7 @@ import Logo from '../../../components/Logo.jsx'
 
 export default function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-slate bg-obsidian/80 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-slate bg-obsidian">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <Link to="/">
           <Logo size={28} />

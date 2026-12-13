@@ -44,6 +44,7 @@ const Concursos = lazy(() => import('./pages/Concursos/Concursos.jsx'))
 const Redacao = lazy(() => import('./pages/Redacao/Redacao.jsx'))
 const Configuracoes = lazy(() => import('./pages/Configuracoes/Configuracoes.jsx'))
 const Admin = lazy(() => import('./pages/Admin/Admin.jsx'))
+const SistemaVisual = import.meta.env.DEV ? lazy(() => import('./pages/SistemaVisual/SistemaVisual.jsx')) : null
 
 export default function App() {
   return (
@@ -52,6 +53,7 @@ export default function App() {
         <Routes>
           {/* Públicas */}
           <Route path="/" element={<Landing />} />
+          {SistemaVisual && <Route path="/sistema-visual" element={<SistemaVisual />} />}
           <Route path="/login" element={<Login />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/signup" element={<Signup />} />
