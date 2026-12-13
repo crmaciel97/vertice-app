@@ -8,8 +8,8 @@ import useTituloPagina from '../../hooks/useTituloPagina.js'
 
 const FAQ = [
   {
-    q: 'Como funcionam os 14 dias grátis?',
-    r: 'Você testa o plano Performance por 14 dias sem cartão de crédito. Se não continuar, nada é cobrado — e seus dados ficam salvos caso volte.',
+    q: 'Como funcionam os 7 dias grátis?',
+    r: 'Você testa o plano Performance por 7 dias sem cartão de crédito. Se não continuar, nada é cobrado — e seus dados ficam salvos caso volte.',
   },
   {
     q: 'As questões dos simulados são de provas reais?',
@@ -46,7 +46,7 @@ export default function Pricing() {
             Invista no que <span className="text-gradient">decide sua aprovação.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
-            Comece grátis por 14 dias no Performance. Sem cartão de crédito, cancele quando quiser.
+            Comece grátis por 7 dias no Performance. Sem cartão de crédito, cancele quando quiser.
           </p>
 
           {bf && (
@@ -161,7 +161,7 @@ export default function Pricing() {
 
           <div className="mt-12 rounded-2xl border border-performance-green/30 bg-performance-green/5 p-8 text-center">
             <h3 className="font-display text-xl font-bold">Pronto para estudar com direção?</h3>
-            <p className="mt-2 text-sm text-muted">14 dias grátis. Sem cartão. Cancele quando quiser.</p>
+            <p className="mt-2 text-sm text-muted">7 dias grátis. Sem cartão. Cancele quando quiser.</p>
             <Link to="/signup" className="btn-primary mt-5 inline-flex">
               Comece grátis agora
             </Link>

@@ -10,7 +10,7 @@ export default function Planos() {
       <div className="mx-auto max-w-6xl">
         <div className="text-center">
           <p className="eyebrow justify-center flex">PLANOS</p>
-          <h2 className="mt-3 font-display text-3xl font-bold md:text-4xl">14 dias grátis no plano Performance.</h2>
+          <h2 className="mt-3 font-display text-3xl font-bold md:text-4xl">7 dias grátis no plano Performance.</h2>
           <p className="mt-4 text-muted">Sem cartão de crédito. Cancele quando quiser. Anual com ~2 meses grátis.</p>
           {bf && (
             <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-performance-green/40 bg-performance-green/10 px-4 py-1.5 text-sm font-semibold text-performance-green">

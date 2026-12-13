@@ -23,7 +23,7 @@ create table if not exists profiles (
   nome_completo text,
   avatar_url text,
   plano text not null default 'trial' check (plano in ('trial', 'essencial', 'performance', 'elite')),
-  trial_expira_em timestamptz not null default (now() + interval '14 days'),
+  trial_expira_em timestamptz not null default (now() + interval '7 days'),
   horas_semanais_disponiveis numeric(5,1),
   situacao_trabalho text check (situacao_trabalho in ('integral', 'parcial', 'escala', 'nao_trabalha')),
   onboarding_concluido boolean not null default false,

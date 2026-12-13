@@ -25,7 +25,7 @@ export default function Hero() {
 
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Link to="/signup" className="btn-primary w-full sm:w-auto">
-            Comece grátis por 14 dias
+            Comece grátis por 7 dias
           </Link>
           <Link to="/pricing" className="btn-secondary w-full sm:w-auto">
             Ver planos

@@ -49,7 +49,7 @@ export default function Signup() {
     <AuthLayout
       eyebrow="COMECE GRÁTIS"
       titulo="Crie sua conta"
-      subtitulo="14 dias do plano Performance completo, sem cartão de crédito."
+      subtitulo="7 dias do plano Performance completo, sem cartão de crédito."
       rodape={
         <>
           Já tem conta?{' '}
