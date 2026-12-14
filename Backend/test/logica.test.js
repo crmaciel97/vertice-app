@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { calcularProximaRevisaoSM2 } from '../src/services/sm2.js'
 import { scoreRelevancia, rotuloProcedencia } from '../src/services/bancoQuestoes.js'
 import { calcularProjecaoConclusao, calcularVerticeScore } from '../src/services/motorVertice.js'
-import { precoEfetivo, ehNovembro, PLANOS as PLANOS_ASSINATURA } from '../src/services/planosAssinatura.js'
+import { precoEfetivo, ehNovembro, podeCriarConcurso, PLANOS as PLANOS_ASSINATURA } from '../src/services/planosAssinatura.js'
 import { analisarViabilidade, modeloParaHorasSemana } from '../src/services/modelosEstudo.js'
 
 // ---------------------------------------------------------------------------
@@ -184,4 +184,18 @@ test('modeloParaHorasSemana: mapeia faixas corretas', () => {
   assert.equal(modeloParaHorasSemana(8), 'iniciante')
   assert.equal(modeloParaHorasSemana(20), 'intermediario')
   assert.equal(modeloParaHorasSemana(45), 'avancado')
+})
+
+// ---------------------------------------------------------------------------
+// Limite de concursos ativos por plano
+// ---------------------------------------------------------------------------
+
+test('Limite de concursos: Essencial só tem 1, Performance e teste até 3, Elite sem limite', () => {
+  assert.equal(podeCriarConcurso('essencial', 0), true)
+  assert.equal(podeCriarConcurso('essencial', 1), false)
+  assert.equal(podeCriarConcurso('performance', 2), true)
+  assert.equal(podeCriarConcurso('performance', 3), false)
+  assert.equal(podeCriarConcurso('trial', 3), false)
+  assert.equal(podeCriarConcurso('elite', 50), true)
+  assert.equal(podeCriarConcurso('desconhecido', 3), false) // cai no limite do teste
 })

@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../config/supabaseClient.js'
+import { podeCriarConcurso, LIMITE_CONCURSOS } from '../services/planosAssinatura.js'
 
 export async function listarConcursos(req, res) {
   const { data, error } = await supabaseAdmin
@@ -24,6 +25,17 @@ export async function criarConcurso(req, res) {
     .select('*', { count: 'exact', head: true })
     .eq('user_id', req.usuario.id)
     .eq('ativo', true)
+
+  // Limite de concursos ativos do plano (LIMITE_CONCURSOS em planosAssinatura.js).
+  const { data: perfil } = await supabaseAdmin.from('profiles').select('plano').eq('id', req.usuario.id).single()
+  const plano = perfil?.plano ?? 'trial'
+  if (!podeCriarConcurso(plano, count ?? 0)) {
+    const limite = LIMITE_CONCURSOS[plano] ?? LIMITE_CONCURSOS.trial
+    return res.status(403).json({
+      erro: `Seu plano permite ${limite} concurso${limite > 1 ? 's' : ''} ativo${limite > 1 ? 's' : ''}. Remova um concurso ou mude de plano para cadastrar outro.`,
+      limiteConcursos: true,
+    })
+  }
 
   const { data, error } = await supabaseAdmin
     .from('target_exams')

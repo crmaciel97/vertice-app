@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import Input from '../../components/Input.jsx'
 import { targetExamsApi } from '../../services/targetExamsApi.js'
 
@@ -39,7 +40,16 @@ export default function NovoConcursoForm({ aoCriar, aoCancelar }) {
         <Input label="Órgão" value={form.orgao} onChange={(e) => set('orgao', e.target.value)} placeholder="Ex: TRF" />
         <Input label="Banca (se souber)" value={form.banca} onChange={(e) => set('banca', e.target.value)} placeholder="Ex: FGV" />
       </div>
-      {erro && <p className="mt-3 text-sm text-danger">{erro}</p>}
+      {erro && (
+        <p role="alert" className="mt-3 text-sm text-danger">
+          {erro}{' '}
+          {/mude de plano/.test(erro) && (
+            <Link to="/configuracoes" className="font-semibold text-offwhite underline underline-offset-2">
+              Ver planos
+            </Link>
+          )}
+        </p>
+      )}
       <div className="mt-5 flex justify-end gap-3">
         <button type="button" onClick={aoCancelar} className="text-sm text-muted hover:text-offwhite">
           Cancelar

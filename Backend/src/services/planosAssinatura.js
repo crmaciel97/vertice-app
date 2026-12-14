@@ -32,3 +32,19 @@ export function precoEfetivo(planoId, agora = new Date()) {
   const comDesconto = plano.precoMensal * (1 - BLACK_FRIDAY.percentual / 100)
   return Math.round(comDesconto * 100) / 100
 }
+
+// Concursos ativos por plano. O teste grátis libera o Performance, então segue o mesmo
+// limite. `null` = sem limite. Quem já passou do limite (ex.: rebaixou de plano) mantém
+// os concursos que tem; só não cadastra outro.
+export const LIMITE_CONCURSOS = {
+  trial: 3,
+  essencial: 1,
+  performance: 3,
+  elite: null,
+}
+
+// true se o aluno ainda pode cadastrar mais um concurso ativo.
+export function podeCriarConcurso(plano, ativos) {
+  const limite = plano in LIMITE_CONCURSOS ? LIMITE_CONCURSOS[plano] : LIMITE_CONCURSOS.trial
+  return limite === null || ativos < limite
+}
