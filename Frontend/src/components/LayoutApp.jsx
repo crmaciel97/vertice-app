@@ -4,45 +4,47 @@ import Logo from './Logo.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import Icone from './Icone.jsx'
 
-// Menu agrupado por intenção, em vez de uma lista corrida de 19 itens. Cada grupo
-// tem um rótulo discreto; cada item ganha um ícone para leitura rápida.
+// Menu agrupado pelo uso: o que se faz todo dia no topo, planejamento e acompanhamento
+// depois, e as ferramentas de uso eventual recolhidas (abrem sozinhas quando a página
+// atual está entre elas). Nenhuma rota some do menu.
 const GRUPOS_MENU = [
   {
-    titulo: 'Estudo',
+    titulo: 'Dia a dia',
     itens: [
       { path: '/hoje', label: 'Hoje', icone: 'sol' },
       { path: '/estudar', label: 'Estudar', icone: 'play' },
-      { path: '/cronograma', label: 'Plano de Estudos', icone: 'calendario' },
-      { path: '/edital', label: 'Edital', icone: 'documento' },
+      { path: '/simulados', label: 'Questões e simulados', icone: 'alvo' },
       { path: '/revisoes', label: 'Revisões', icone: 'repetir' },
-      { path: '/flashcards', label: 'Flashcards', icone: 'cartoes' },
-      { path: '/bizus', label: 'Bizus e Teoremas', icone: 'lampada' },
-      { path: '/vertice-ia', label: 'Vértice IA', icone: 'faisca' },
+      { path: '/caderno-erros', label: 'Caderno de erros', icone: 'alerta' },
     ],
   },
   {
-    titulo: 'Avaliação',
+    titulo: 'Planejamento',
     itens: [
-      { path: '/simulados', label: 'Simulados', icone: 'alvo' },
-      { path: '/redacao', label: 'Redação', icone: 'caneta' },
-      { path: '/caderno-erros', label: 'Caderno de Erros', icone: 'alerta' },
-      { path: '/calendario-provas', label: 'Calendário de Provas', icone: 'bandeira' },
-    ],
-  },
-  {
-    titulo: 'Análise',
-    itens: [
-      { path: '/dashboard', label: 'Dashboard', icone: 'grade' },
-      { path: '/desempenho', label: 'Desempenho', icone: 'grafico' },
-      { path: '/insights', label: 'Insights', icone: 'bussola' },
-    ],
-  },
-  {
-    titulo: 'Gestão',
-    itens: [
-      { path: '/metas', label: 'Metas', icone: 'troféu' },
-      { path: '/recompensas', label: 'Recompensas', icone: 'presente' },
+      { path: '/edital', label: 'Edital', icone: 'documento' },
+      { path: '/cronograma', label: 'Plano de estudos', icone: 'calendario' },
+      { path: '/calendario-provas', label: 'Calendário de provas', icone: 'bandeira' },
       { path: '/concursos', label: 'Concursos', icone: 'pilha' },
+    ],
+  },
+  {
+    titulo: 'Acompanhamento',
+    itens: [
+      { path: '/desempenho', label: 'Desempenho', icone: 'grafico' },
+      { path: '/dashboard', label: 'Painel geral', icone: 'grade' },
+      { path: '/insights', label: 'Insights', icone: 'bussola' },
+      { path: '/metas', label: 'Metas', icone: 'troféu' },
+    ],
+  },
+  {
+    titulo: 'Mais ferramentas',
+    recolhido: true,
+    itens: [
+      { path: '/vertice-ia', label: 'Vértice IA', icone: 'faisca' },
+      { path: '/flashcards', label: 'Flashcards', icone: 'cartoes' },
+      { path: '/bizus', label: 'Bizus e teoremas', icone: 'lampada' },
+      { path: '/redacao', label: 'Redação', icone: 'caneta' },
+      { path: '/recompensas', label: 'Recompensas', icone: 'presente' },
       { path: '/configuracoes', label: 'Configurações', icone: 'engrenagem' },
     ],
   },
@@ -52,7 +54,7 @@ const GRUPOS_MENU = [
 const ITENS_BOTTOM = [
   { path: '/hoje', label: 'Hoje', icone: 'sol' },
   { path: '/estudar', label: 'Estudar', icone: 'play' },
-  { path: '/simulados', label: 'Simulados', icone: 'alvo' },
+  { path: '/simulados', label: 'Questões', icone: 'alvo' },
   { path: '/desempenho', label: 'Desempenho', icone: 'grafico' },
 ]
 
@@ -70,45 +72,63 @@ function iniciais(nome, email) {
 }
 
 // Conteúdo da navegação, reusado na sidebar (desktop) e no drawer (mobile).
-function ConteudoNav({ onNavegar }) {
+function LinkMenu({ item, onNavegar }) {
   return (
-    <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-2">
-      {GRUPOS_MENU.map((grupo) => (
-        <div key={grupo.titulo}>
-          <p className="px-3 pb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted/60">
-            {grupo.titulo}
-          </p>
+    <NavLink
+      to={item.path}
+      onClick={onNavegar}
+      className={({ isActive }) =>
+        `relative flex min-h-[40px] items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+          isActive ? 'bg-slate text-offwhite' : 'text-muted hover:bg-slate/50 hover:text-offwhite'
+        }`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <span
+            className={`absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-performance-green ${
+              isActive ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          <Icone nome={item.icone} className={`h-[18px] w-[18px] flex-shrink-0 ${isActive ? 'text-performance-green' : ''}`} />
+          <span className="truncate">{item.label}</span>
+        </>
+      )}
+    </NavLink>
+  )
+}
+
+function ConteudoNav({ onNavegar }) {
+  const location = useLocation()
+  return (
+    <nav aria-label="Menu do painel" className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
+      {GRUPOS_MENU.map((grupo) => {
+        const lista = (
           <div className="space-y-0.5">
             {grupo.itens.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                onClick={onNavegar}
-                className={({ isActive }) =>
-                  `group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
-                    isActive
-                      ? 'bg-performance-green/10 text-performance-green'
-                      : 'text-muted hover:bg-slate/40 hover:text-offwhite'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {/* Barra indicadora de item ativo */}
-                    <span
-                      className={`absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-performance-green transition-all ${
-                        isActive ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    />
-                    <Icone nome={item.icone} className="h-[18px] w-[18px] flex-shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </>
-                )}
-              </NavLink>
+              <LinkMenu key={item.path} item={item} onNavegar={onNavegar} />
             ))}
           </div>
-        </div>
-      ))}
+        )
+        if (grupo.recolhido) {
+          const ativo = grupo.itens.some((i) => location.pathname.startsWith(i.path))
+          return (
+            <details key={grupo.titulo} open={ativo} className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted hover:text-offwhite [&::-webkit-details-marker]:hidden">
+                {grupo.titulo}
+                <Icone nome="mais" className="h-3.5 w-3.5 transition-transform group-open:rotate-45" />
+              </summary>
+              {lista}
+            </details>
+          )
+        }
+        return (
+          <div key={grupo.titulo}>
+            <p className="px-3 pb-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted">{grupo.titulo}</p>
+            {lista}
+          </div>
+        )
+      })}
     </nav>
   )
 }

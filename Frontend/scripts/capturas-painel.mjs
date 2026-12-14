@@ -60,6 +60,19 @@ const QUESTOES = [
   { id: 'q5', enunciado: 'Questão 5', alternativas: ['a', 'b', 'c', 'd', 'e'] },
 ]
 
+const mat = (nome) => ({ syllabus_subjects: { nome } })
+const BLOCOS = [
+  ...[1, 2, 3, 4, 5].flatMap((d) => [
+    { id: `t${d}`, dia_semana: d, hora_inicio: '08:00:00', hora_fim: '09:00:00', categoria: 'trabalho' },
+    { id: `u${d}`, dia_semana: d, hora_inicio: '09:00:00', hora_fim: '10:00:00', categoria: 'trabalho' },
+    { id: `a${d}`, dia_semana: d, hora_inicio: '19:00:00', hora_fim: '20:00:00', categoria: 'estudo', tipo_atividade: 'teoria',
+      syllabus_subjects: { nome: ['Língua Portuguesa', 'Direito Administrativo', 'Direito Constitucional', 'Matemática', 'Língua Portuguesa'][d - 1] } },
+    { id: `b${d}`, dia_semana: d, hora_inicio: '20:00:00', hora_fim: '21:00:00', categoria: 'estudo', tipo_atividade: 'questoes',
+      syllabus_subjects: { nome: ['Direito Administrativo', 'Matemática', 'Língua Portuguesa', 'Direito Constitucional', 'Direito Administrativo'][d - 1] } },
+  ]),
+  { id: 's1', dia_semana: 6, hora_inicio: '09:00:00', hora_fim: '10:00:00', categoria: 'estudo', tipo_atividade: 'simulado', ...mat('Direito Constitucional') },
+]
+
 const API_FIXTURES = [
   [/^\/target-exams/, [CONCURSO]],
   [/^\/motor-vertice\/priorizacao/, [
@@ -68,7 +81,14 @@ const API_FIXTURES = [
     { item: item('i3', 'Direitos fundamentais'), materia: { nome: 'Direito Constitucional' }, score: 64, motivos: [] },
     { item: item('i4', 'Porcentagem'), materia: { nome: 'Matemática' }, score: 58, motivos: [] },
   ]],
-  [/^\/exam-calendar/, [{ id: 'p1', nome_prova: 'TJ-SP · Escrevente', data_prova: dia(74), exam_calendar_checklist_items: [] }]],
+  [/^\/exam-calendar/, [{ id: 'p1', nome_prova: 'TJ-SP · Escrevente', data_prova: dia(74), exam_calendar_checklist_items: [
+    { id: 'k1', descricao: 'Inscrição', prazo: dia(-3), concluido: true },
+    { id: 'k2', descricao: 'Pagamento da taxa', prazo: dia(5), concluido: false },
+    { id: 'k3', descricao: 'Conferir local de prova', prazo: dia(60), concluido: false },
+  ] }]],
+  [/^\/cronograma/, BLOCOS],
+  [/^\/custom-categories/, []],
+  [/^\/modelos-estudo$/, []],
   [/^\/study-sessions\/sequencia/, { atual: 12, recorde: 19, estudouHoje: false }],
   [/^\/reviews/, { hoje: [{}, {}, {}], atrasadas: [{}], proximas: [], concluidas: [] }],
   [/^\/flashcards/, { paraRevisarHoje: new Array(18).fill({}), cartoes: [] }],
@@ -189,6 +209,11 @@ for (const largura of [360, 768, 1280]) {
 
   await pagina.goto(`${BASE}/desempenho`, { waitUntil: 'networkidle' })
   await capturar(pagina, 'painel-desempenho', largura)
+
+  for (const rota of ['cronograma', 'calendario-provas']) {
+    await pagina.goto(`${BASE}/${rota}`, { waitUntil: 'networkidle' })
+    await capturar(pagina, `painel-${rota}`, largura)
+  }
 
   await pagina.goto(`${BASE}/simulados`, { waitUntil: 'networkidle' })
   await pagina.getByRole('button', { name: /Gerar simulado por IA/ }).click()

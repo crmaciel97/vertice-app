@@ -57,6 +57,7 @@ export default function Cronograma() {
   const [detalheEstudo, setDetalheEstudo] = useState(null) // { dia, hora } — abre o sub-form de matéria/assunto
   const [criandoCategoria, setCriandoCategoria] = useState(false)
   const [novaCategoriaNome, setNovaCategoriaNome] = useState('')
+  const [mostrarMadrugada, setMostrarMadrugada] = useState(false)
 
   useEffect(() => {
     Promise.all([cronogramaApi.listar(), customCategoriesApi.listar()])
@@ -240,28 +241,69 @@ export default function Cronograma() {
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted">
-        <span className="text-muted/70">Cada disciplina tem sua própria cor. As demais atividades ficam em cinza.</span>
-      </div>
+      {(() => {
+        // Legenda: uma cor por matéria presente na grade.
+        const nomes = [...new Set(blocos.map((b) => materiaDoBloco(b)).filter(Boolean))]
+        return (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+            {nomes.length === 0 ? (
+              <span className="text-muted">Cada matéria ganha uma cor. As outras atividades ficam em cinza.</span>
+            ) : (
+              nomes.map((n) => {
+                const c = corDisciplina(n)
+                return (
+                  <span key={n} className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1" style={{ borderColor: c.borderColor, color: c.color }}>
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
+                    {n}
+                  </span>
+                )
+              })
+            )}
+            <button
+              type="button"
+              onClick={() => setMostrarMadrugada((v) => !v)}
+              className="ml-auto text-xs text-muted underline-offset-2 hover:text-offwhite hover:underline"
+            >
+              {mostrarMadrugada ? 'Esconder madrugada' : 'Mostrar madrugada (00h–05h e 23h)'}
+            </button>
+          </div>
+        )
+      })()}
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-slate">
-        <table className="w-full border-collapse text-xs">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <tr>
               <th className="sticky left-0 z-10 border-b border-r border-slate bg-graphite p-2 text-left font-mono text-muted">
                 HORA
               </th>
-              {DIAS.map((d) => (
-                <th key={d.valor} className="border-b border-slate bg-graphite p-2 font-display font-medium">
-                  {d.label}
-                </th>
-              ))}
+              {DIAS.map((d) => {
+                const ehHoje = new Date().getDay() === d.valor
+                return (
+                  <th
+                    key={d.valor}
+                    scope="col"
+                    aria-current={ehHoje ? 'date' : undefined}
+                    className={`border-b bg-graphite p-2 font-display font-semibold ${
+                      ehHoje ? 'border-b-2 border-performance-green text-offwhite' : 'border-slate text-muted'
+                    }`}
+                  >
+                    {d.label}
+                    {ehHoje && <span className="block font-mono text-[10px] font-normal uppercase text-performance-green">hoje</span>}
+                  </th>
+                )
+              })}
             </tr>
           </thead>
           <tbody>
-            {HORAS_DO_DIA.map((hora) => (
+            {HORAS_DO_DIA.filter(
+              (h) =>
+                mostrarMadrugada ||
+                (h >= '06:00' && h <= '22:00') ||
+                blocos.some((b) => b.hora_inicio.slice(0, 5) === h),
+            ).map((hora) => (
               <tr key={hora}>
-                <td className="sticky left-0 z-10 border-b border-r border-slate bg-graphite p-2 font-mono text-muted">
+                <td className="num sticky left-0 z-10 border-b border-r border-slate bg-graphite p-2 font-mono text-xs text-muted">
                   {hora}
                 </td>
                 {DIAS.map((d) => {
@@ -290,7 +332,7 @@ export default function Cronograma() {
                       <button
                         onClick={() => setCelulaAberta(celulaAberta === chaveCel ? null : chaveCel)}
                         title={bloco?.protegido ? `${label} (protegido)` : label || undefined}
-                        className={`flex h-9 w-24 flex-col items-center justify-center gap-0.5 rounded px-1.5 text-center text-[10px] font-medium leading-tight transition ${classeCategoria} ${bloco?.protegido ? 'ring-1 ring-amber' : ''}`}
+                        className={`flex h-10 w-28 flex-col items-center justify-center gap-0.5 rounded px-1.5 text-center text-[11px] font-medium leading-tight transition ${classeCategoria} ${bloco?.protegido ? 'ring-1 ring-amber' : ''}`}
                         style={estiloInline}
                       >
                         <span className="line-clamp-2 break-words">{label}</span>

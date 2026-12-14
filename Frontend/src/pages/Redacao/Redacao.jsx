@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { redacaoApi } from '../../services/redacaoApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
-import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import ModeloRedacaoCard from './ModeloRedacaoCard.jsx'
 import TemaRedacao from './TemaRedacao.jsx'
@@ -10,6 +9,7 @@ import EnviarRedacaoForm from './EnviarRedacaoForm.jsx'
 import AvaliacaoRedacao from './AvaliacaoRedacao.jsx'
 import ListaRedacoes from './ListaRedacoes.jsx'
 import EvolucaoRedacao from './EvolucaoRedacao.jsx'
+import SemConcurso from '../../components/SemConcurso.jsx'
 
 // Aba de Redação: IA gera o tema, o aluno escreve (texto direto ou upload de
 // PDF/Word/imagem) e a IA avalia seguindo o modelo de correção extraído do edital
@@ -61,7 +61,7 @@ export default function Redacao() {
   }
 
   if (concursos.length === 0) {
-    return <EstadoVazio titulo="Nenhum concurso cadastrado" descricao="Cadastre um concurso-alvo para praticar redação." />
+    return <SemConcurso para="A redação segue o modelo pedido no edital do seu concurso." />
   }
 
   return (

@@ -16,17 +16,17 @@ const LABEL_MOTIVO = {
 // Cada categoria de benefício vira um ícone + emoji, para a recompensa parecer concreta
 // (o aluno "vê" a praia, o cinema, o jogo) em vez de uma linha de texto genérica.
 const CATEGORIAS = {
-  lazer: { emoji: '😌', icone: 'sol', label: 'Lazer' },
-  social: { emoji: '🍻', icone: 'presente', label: 'Social' },
-  cinema: { emoji: '🎬', icone: 'play', label: 'Cinema' },
-  praia: { emoji: '🏖️', icone: 'sol', label: 'Praia' },
-  esporte: { emoji: '⚽', icone: 'alvo', label: 'Esporte' },
-  jogo: { emoji: '🎮', icone: 'play', label: 'Game' },
-  comida: { emoji: '🍔', icone: 'presente', label: 'Comida' },
-  compra: { emoji: '🛍️', icone: 'presente', label: 'Compra' },
-  descanso: { emoji: '🛌', icone: 'sol', label: 'Descanso' },
-  viagem: { emoji: '✈️', icone: 'bussola', label: 'Viagem' },
-  outro: { emoji: '🎁', icone: 'presente', label: 'Outro' },
+  lazer: { icone: 'sol', label: 'Lazer' },
+  social: { icone: 'presente', label: 'Social' },
+  cinema: { icone: 'play', label: 'Cinema' },
+  praia: { icone: 'sol', label: 'Praia' },
+  esporte: { icone: 'alvo', label: 'Esporte' },
+  jogo: { icone: 'play', label: 'Game' },
+  comida: { icone: 'presente', label: 'Comida' },
+  compra: { icone: 'presente', label: 'Compra' },
+  descanso: { icone: 'sol', label: 'Descanso' },
+  viagem: { icone: 'bussola', label: 'Viagem' },
+  outro: { icone: 'presente', label: 'Outro' },
 }
 
 const OPCOES_CATEGORIA = Object.entries(CATEGORIAS).map(([valor, c]) => ({ valor, ...c }))
@@ -183,8 +183,8 @@ export default function Recompensas() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl border border-slate-2 bg-obsidian/60 text-xl">
-                    {cat.emoji}
+                  <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl border border-slate-2 bg-obsidian/60 text-muted">
+                    <Icone nome={cat.icone} className="h-5 w-5" />
                   </span>
                   <div>
                     <p className="font-display font-semibold leading-tight">{r.nome}</p>
@@ -210,7 +210,7 @@ export default function Recompensas() {
                     disabled={resgatando === r.id}
                     className="btn-primary px-4 py-1.5 text-xs disabled:opacity-40"
                   >
-                    {resgatando === r.id ? 'Liberando...' : '🎉 Liberar benefício'}
+                    {resgatando === r.id ? 'Liberando...' : 'Liberar benefício'}
                   </button>
                 ) : (
                   <p className="text-xs text-muted">
@@ -252,7 +252,7 @@ export default function Recompensas() {
                       : 'border-slate-2 text-muted hover:text-offwhite'
                   }`}
                 >
-                  {c.emoji} {c.label}
+                  {c.label}
                 </button>
               ))}
             </div>
@@ -290,12 +290,14 @@ export default function Recompensas() {
       {/* Celebração ao liberar */}
       {celebrar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setCelebrar(null)}>
-          <div className="absolute inset-0 animate-fade-in bg-obsidian -sm" />
+          <div className="absolute inset-0 animate-fade-in bg-obsidian/80" />
           <div className="card relative animate-fade-up border-performance-green/40 text-center ring-1 ring-performance-green/30">
-            <div className="text-5xl">{(CATEGORIAS[celebrar.categoria] ?? CATEGORIAS.outro).emoji}</div>
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-performance-green/40 text-performance-green">
+              <Icone nome={(CATEGORIAS[celebrar.categoria] ?? CATEGORIAS.outro).icone} className="h-7 w-7" />
+            </div>
             <p className="mt-3 font-display text-xl font-bold text-performance-green">Benefício liberado!</p>
             <p className="mt-1 text-sm text-offwhite">{celebrar.nome}</p>
-            <p className="mt-2 text-xs text-muted">Você estudou por isso. Aproveite sem culpa. 💚</p>
+            <p className="mt-2 text-xs text-muted">Você estudou por isso. Aproveite sem culpa.</p>
           </div>
         </div>
       )}

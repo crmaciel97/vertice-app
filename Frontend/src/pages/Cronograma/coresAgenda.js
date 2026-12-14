@@ -30,11 +30,11 @@ export function corDisciplina(nome) {
   }
 }
 
-// Marca visual do tipo de atividade — um ícone curto + um rótulo, para diferenciar
+// Marca visual do tipo de atividade — nome de ícone (components/Icone.jsx) + rótulo, para diferenciar
 // Teoria / Questões / Revisão / Simulado de relance, além da cor da disciplina.
 export const MARCA_ATIVIDADE = {
-  teoria: { icone: '📖', label: 'Teoria' },
-  questoes: { icone: '✏️', label: 'Questões' },
-  revisao: { icone: '🔁', label: 'Revisão' },
-  simulado: { icone: '📝', label: 'Simulado' },
+  teoria: { icone: 'documento', label: 'Teoria' },
+  questoes: { icone: 'caneta', label: 'Questões' },
+  revisao: { icone: 'repetir', label: 'Revisão' },
+  simulado: { icone: 'alvo', label: 'Simulado' },
 }

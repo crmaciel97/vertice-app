@@ -38,9 +38,9 @@ export function TelaHoje({ className = '' }) {
       </div>
 
       <div className="mt-4 rounded-xl border border-performance-green/40 bg-performance-green/5 p-4">
-        <p className="eyebrow">Próxima sessão</p>
+        <p className="eyebrow">Estude agora</p>
         <p className="mt-1.5 font-display text-lg font-bold">Atos administrativos</p>
-        <p className="text-sm text-muted">Direito Administrativo · ~50 min sugeridos</p>
+        <p className="text-sm text-muted">Direito Administrativo · cerca de 50 min</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {['Peso 3 no edital', '9 dias sem revisar este assunto'].map((m) => (
             <span key={m} className="rounded-full bg-obsidian px-2.5 py-1 font-mono text-[11px] text-electric-cyan">
@@ -48,13 +48,13 @@ export function TelaHoje({ className = '' }) {
             </span>
           ))}
         </div>
-        <div className="btn-primary mt-4 w-full text-sm" aria-hidden="true">Começar</div>
+        <div className="btn-primary mt-4 w-full text-sm" aria-hidden="true">Começar sessão</div>
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-2">
         {[
-          { n: 4, r: 'revisões hoje', c: 'text-amber border-amber/40' },
-          { n: 18, r: 'flashcards', c: 'text-electric-cyan border-electric-cyan/40' },
+          { n: 4, r: 'revisões para hoje', c: 'text-amber border-amber/40' },
+          { n: 18, r: 'flashcards para hoje', c: 'text-electric-cyan border-electric-cyan/40' },
           { n: 7, r: 'erros a superar', c: 'text-danger border-danger/40' },
         ].map((p) => (
           <div key={p.r} className={`rounded-xl border p-2.5 text-center ${p.c.split(' ')[1]}`}>

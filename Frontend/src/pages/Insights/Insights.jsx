@@ -7,6 +7,7 @@ import EstadoVazio from '../../components/EstadoVazio.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import InsightsDesempenho from './InsightsDesempenho.jsx'
 import SinteseOrientador from './SinteseOrientador.jsx'
+import { Link } from 'react-router-dom'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 const CATEGORIA_LABEL = { livre: 'Livre', refeicao: 'Refeição', treino: 'Treino' }
@@ -83,14 +84,19 @@ export default function Insights() {
         <div className="mt-6">
           <EstadoVazio
             titulo="Defina sua meta semanal de horas primeiro"
-            descricao="Complete o onboarding ou atualize seu perfil com horas semanais disponíveis para os insights funcionarem."
+            descricao="Os insights comparam as horas que você planejou com as que estudou. Ao gerar a agenda no plano de estudos, você informa quantas horas tem por semana."
+            acao={
+              <Link to="/cronograma" className="btn-secondary">
+                Gerar agenda no plano de estudos
+              </Link>
+            }
           />
         </div>
       )}
 
       {insight.emRisco === false && (
         <div className="card mt-6 border-performance-green/30 bg-performance-green/5">
-          <p className="font-display font-semibold text-performance-green">Você está em dia com sua meta semanal 🎉</p>
+          <p className="font-display font-semibold text-performance-green">Você está em dia com sua meta semanal.</p>
           <p className="mt-1 text-sm text-muted">
             {insight.horasEstudadas}h estudadas de {insight.metaSemanal}h planejadas essa semana.
           </p>

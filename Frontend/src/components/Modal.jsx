@@ -17,7 +17,7 @@ export default function Modal({ titulo, aberto, aoFechar, children }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 animate-fade-in bg-obsidian -sm" onClick={aoFechar} />
+      <div className="absolute inset-0 animate-fade-in bg-obsidian/80" onClick={aoFechar} />
       <div
         role="dialog"
         aria-modal="true"

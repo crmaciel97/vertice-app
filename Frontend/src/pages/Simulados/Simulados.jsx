@@ -12,6 +12,7 @@ import GraficoEvolucao from './GraficoEvolucao.jsx'
 import SimuladoGerarForm from '../SimuladosNovo/SimuladoGerarForm.jsx'
 import ExecutarSimulado from '../SimuladosNovo/ExecutarSimulado.jsx'
 import ResultadoSimulado from '../SimuladosNovo/ResultadoSimulado.jsx'
+import SemConcurso from '../../components/SemConcurso.jsx'
 
 export default function Simulados() {
   const { concursos, concursoSelecionadoId, setConcursoSelecionadoId, carregando: carregandoConcursos } = useConcursos()
@@ -93,7 +94,7 @@ export default function Simulados() {
   }
 
   if (concursos.length === 0) {
-    return <EstadoVazio titulo="Nenhum concurso cadastrado" descricao="Cadastre um concurso-alvo para registrar simulados." />
+    return <SemConcurso para="As questões e os simulados são montados a partir do concurso e do edital dele." />
   }
 
   if (resultadoFinal) {
@@ -140,7 +141,7 @@ export default function Simulados() {
         <div className="mt-6">
           <EstadoVazio
             titulo="Nenhum simulado registrado ainda"
-            descricao="Gere um simulado com IA acima, ou registre manualmente um simulado que você fez fora do sistema."
+            descricao="Monte uma sessão de questões no quadro acima. Fez um simulado fora do Vértice? Registre a nota aqui embaixo para ele entrar no seu desempenho."
             acao={<NovoSimuladoForm concursoId={concursoSelecionadoId} aoCriar={aoCriar} />}
           />
         </div>

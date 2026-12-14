@@ -67,7 +67,7 @@ export default function SinteseOrientador({ projecao, materiasParaPriorizar, ass
         {pontos.map((p, i) => (
           <div key={i} className={`rounded-lg border px-4 py-3 ${corPorNivel[p.nivel]}`}>
             <p className={`text-sm font-medium ${textoCorPorNivel[p.nivel]}`}>
-              {p.nivel === 'critico' ? '⚠ ' : p.nivel === 'positivo' ? '✓ ' : ''}
+              
               <span className="text-offwhite font-normal">{p.texto}</span>
             </p>
           </div>

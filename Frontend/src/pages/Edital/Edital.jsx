@@ -8,6 +8,7 @@ import { Simbolo } from '../../components/Logo.jsx'
 import CardMateria from './CardMateria.jsx'
 import UploadEditalButton from './UploadEditalButton.jsx'
 import BarrasMetricasDisciplina from './BarrasMetricasDisciplina.jsx'
+import SemConcurso from '../../components/SemConcurso.jsx'
 
 // Edital: cadastro manual OU upload de PDF com extração por IA (revisão humana
 // obrigatória antes de salvar). Cobertura e domínio são calculados no Backend
@@ -84,10 +85,7 @@ export default function Edital() {
 
   if (concursos.length === 0) {
     return (
-      <EstadoVazio
-        titulo="Nenhum concurso cadastrado ainda"
-        descricao="Cadastre um concurso-alvo no onboarding ou em Configurações para começar a montar o edital."
-      />
+      <SemConcurso para="Cada concurso tem o próprio edital. Depois de cadastrar, envie o PDF e o Vértice separa as matérias." />
     )
   }
 

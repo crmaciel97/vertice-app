@@ -109,11 +109,16 @@ export default function CardProva({ prova, aoMudar, aoRemover }) {
           <p className="text-sm text-muted">{[prova.orgao, prova.banca].filter(Boolean).join(' · ') || '—'}</p>
         </div>
         <div className="text-right">
-          <p className="font-mono text-sm text-electric-cyan">
+          {dias > 0 ? (
+            <p className={`num font-display text-3xl font-bold leading-none ${dias <= 7 ? 'text-danger' : 'text-offwhite'}`}>
+              {dias}
+              <span className="ml-1 text-sm font-medium text-muted">{dias === 1 ? 'dia' : 'dias'}</span>
+            </p>
+          ) : (
+            <p className="font-display text-lg font-semibold text-muted">{dias === 0 ? 'É hoje' : 'Já passou'}</p>
+          )}
+          <p className="num mt-1 text-xs text-muted">
             {new Date(`${prova.data_prova}T00:00:00`).toLocaleDateString('pt-BR')}
-          </p>
-          <p className={`font-mono text-xs ${dias < 0 ? 'text-muted' : dias <= 7 ? 'text-danger' : 'text-muted'}`}>
-            {dias < 0 ? 'já passou' : dias === 0 ? 'é hoje' : `faltam ${dias} dias`}
           </p>
         </div>
       </div>
@@ -123,12 +128,12 @@ export default function CardProva({ prova, aoMudar, aoRemover }) {
         <div className="mt-3 flex flex-wrap gap-2">
           {atrasadas > 0 && (
             <span className="rounded-full border border-danger/40 bg-danger/10 px-2.5 py-1 font-mono text-[11px] text-danger">
-              ⚠ {atrasadas} {atrasadas === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'}
+              {atrasadas} {atrasadas === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'}
             </span>
           )}
           {vencendo > 0 && (
             <span className="rounded-full border border-amber/40 bg-amber/10 px-2.5 py-1 font-mono text-[11px] text-amber">
-              ⏰ {vencendo} {vencendo === 1 ? 'vence' : 'vencem'} em breve
+              {vencendo} {vencendo === 1 ? 'vence' : 'vencem'} em breve
             </span>
           )}
         </div>
@@ -141,9 +146,16 @@ export default function CardProva({ prova, aoMudar, aoRemover }) {
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-slate pt-3">
-        <span className="font-mono text-xs text-muted">
-          {concluidos}/{itens.length} concluídos
-        </span>
+        <div className="flex flex-1 items-center gap-3 pr-4">
+          <span className="num shrink-0 text-xs text-muted">
+            <span className="font-semibold text-offwhite">{concluidos}</span>/{itens.length} feitas
+          </span>
+          {itens.length > 0 && (
+            <span className="barra-progresso max-w-[10rem]" aria-hidden="true">
+              <span style={{ width: `${(concluidos / itens.length) * 100}%` }} />
+            </span>
+          )}
+        </div>
         <button onClick={() => aoRemover(prova.id)} className="text-xs text-muted hover:text-danger">
           remover prova
         </button>

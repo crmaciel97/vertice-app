@@ -32,7 +32,7 @@ export default function UploadEditalButton({ targetExamId }) {
     <div>
       <input ref={inputRef} type="file" accept="application/pdf" onChange={aoSelecionarArquivo} className="hidden" />
       <button onClick={() => inputRef.current?.click()} disabled={enviando} className="btn-secondary disabled:opacity-60">
-        {enviando ? 'Extraindo edital com IA...' : '📄 Fazer upload do edital (PDF)'}
+        {enviando ? 'Extraindo edital com IA...' : 'Enviar o edital em PDF'}
       </button>
       {erro && <p className="mt-2 text-sm text-danger">{erro}</p>}
     </div>

@@ -9,13 +9,13 @@ import { rewardsApi } from '../../services/rewardsApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { calcularProgressoEdital } from '../../utils/progresso.js'
 import { Simbolo } from '../../components/Logo.jsx'
-import EstadoVazio from '../../components/EstadoVazio.jsx'
 import ErroCarregamento from '../../components/ErroCarregamento.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import CartaoKPI from '../../components/CartaoKPI.jsx'
 import CardBancoDeHoras from './CardBancoDeHoras.jsx'
 import CardProjecaoConclusao from './CardProjecaoConclusao.jsx'
 import CardContagemQuestoes from './CardContagemQuestoes.jsx'
+import SemConcurso from '../../components/SemConcurso.jsx'
 
 // Painel de visão geral: reúne cobertura do edital, Vértice Score (índice interno de
 // organização do estudo — nunca "chance de aprovação"), projeção de conclusão do
@@ -89,10 +89,7 @@ export default function Dashboard() {
 
   if (concursos.length === 0) {
     return (
-      <EstadoVazio
-        titulo="Nenhum concurso cadastrado ainda"
-        descricao="Complete o onboarding ou cadastre um concurso-alvo para o Dashboard ganhar vida."
-      />
+      <SemConcurso para="O painel geral mostra o progresso do edital, as horas estudadas e a média dos simulados do concurso." />
     )
   }
 

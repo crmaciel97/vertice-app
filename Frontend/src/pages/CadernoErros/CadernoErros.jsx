@@ -3,6 +3,7 @@ import { errorNotebookApi } from '../../services/errorNotebookApi.js'
 import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import CardErro from './CardErro.jsx'
+import { Link } from 'react-router-dom'
 
 const MOTIVO_LABEL = {
   nao_sabia: 'Não sabia',
@@ -164,14 +165,19 @@ export default function CadernoErros() {
       </div>
 
       {total > 0 && visiveis.length === 0 && (
-        <p className="mt-6 text-center text-sm text-muted">Nenhum erro neste filtro. 🎉</p>
+        <p className="mt-6 text-center text-sm text-muted">Nenhum erro neste filtro.</p>
       )}
 
       {registros.length === 0 && (
         <div className="mt-6">
           <EstadoVazio
             titulo="Nenhum erro registrado ainda"
-            descricao='Use o botão "Adicionar ao Caderno de Erros" no Vértice IA ou nos Simulados para começar a identificar seus padrões.'
+            descricao="Resolva questões com correção a cada questão: o que você errar entra aqui sozinho, com revisão marcada para o dia seguinte."
+            acao={
+              <Link to="/simulados" className="btn-primary">
+                Resolver questões
+              </Link>
+            }
           />
         </div>
       )}

@@ -3,6 +3,7 @@ import RespostaIA from './RespostaIA.jsx'
 import { verticeIaApi } from '../../services/verticeIaApi.js'
 import { useConcursos } from '../../hooks/useConcursos.js'
 import { Simbolo } from '../../components/Logo.jsx'
+import Icone from '../../components/Icone.jsx'
 import SeletorConcurso from '../../components/SeletorConcurso.jsx'
 import IncidenciaProvas from './IncidenciaProvas.jsx'
 import ModalAdicionarErro from './ModalAdicionarErro.jsx'
@@ -215,7 +216,7 @@ export default function VerticeIa() {
                   htmlFor="anexo-vertice-ia"
                   className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-2 px-3 py-2 text-xs text-muted transition hover:border-electric-cyan/40 hover:text-offwhite"
                 >
-                  <span>📎</span>
+                  <Icone nome="documento" className="h-4 w-4 shrink-0" />
                   <span className="truncate">{arquivo ? arquivo.name : 'Anexar foto ou PDF da questão'}</span>
                   {arquivo && (
                     <button

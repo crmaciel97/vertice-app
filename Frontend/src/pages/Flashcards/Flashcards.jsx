@@ -8,6 +8,7 @@ import CabecalhoPagina from '../../components/CabecalhoPagina.jsx'
 import GerarFlashcardsForm from './GerarFlashcardsForm.jsx'
 import CriarFlashcardForm from './CriarFlashcardForm.jsx'
 import CardRevisao from './CardRevisao.jsx'
+import SemConcurso from '../../components/SemConcurso.jsx'
 
 // Gamificação de flashcards com IA: gera cartões por concurso/matéria, revisão ativa
 // estilo Anki (vira o cartão, avalia 0-5) com repetição espaçada SM-2 de verdade —
@@ -102,7 +103,7 @@ export default function Flashcards() {
   }
 
   if (concursos.length === 0) {
-    return <EstadoVazio titulo="Nenhum concurso cadastrado" descricao="Cadastre um concurso-alvo para gerar flashcards." />
+    return <SemConcurso para="Com o concurso e o edital cadastrados, você gera flashcards das matérias dele." />
   }
 
   if (revisando) {
@@ -129,7 +130,7 @@ export default function Flashcards() {
             <CardRevisao flashcard={atual} aoAvaliar={avaliar} />
           ) : (
             <div className="card border-performance-green/30 bg-performance-green/5 py-10 text-center">
-              <p className="font-display text-2xl font-bold text-performance-green">Revisão concluída! 🎉</p>
+              <p className="font-display text-2xl font-bold text-performance-green">Revisão concluída.</p>
               <p className="mt-3 text-sm text-muted">
                 Você revisou <span className="font-semibold text-offwhite">{sessao.revisados}</span>{' '}
                 {sessao.revisados === 1 ? 'cartão' : 'cartões'} e lembrou de{' '}

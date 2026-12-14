@@ -80,7 +80,7 @@ export default function Desempenho() {
         <div className="mt-6">
           <EstadoVazio
             titulo="Nenhum dado registrado ainda para este concurso"
-            descricao="Use o botão COMEÇAR na tela Hoje para iniciar uma sessão de estudo, ou gere/registre um simulado — esta aba ganha vida assim que você tiver dados reais."
+            descricao="Os gráficos usam suas sessões de estudo e os simulados. Comece uma sessão na tela Hoje ou resolva questões."
           />
         </div>
       ) : (

@@ -183,7 +183,7 @@ export default function Revisoes() {
         <div className="mt-6">
           <EstadoVazio
             titulo={`Nenhuma revisão ${aba === 'hoje' ? 'para hoje' : aba}`}
-            descricao="Revisões são agendadas pelo Vértice IA ou automaticamente conforme você estuda os assuntos do edital."
+            descricao="As revisões aparecem sozinhas: quando você estuda um assunto e quando erra uma questão no modo treino."
           />
         </div>
       )}

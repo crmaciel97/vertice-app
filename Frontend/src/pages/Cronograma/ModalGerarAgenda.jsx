@@ -244,7 +244,7 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
                   </div>
                 ) : (
                   <div className="mt-3 rounded-lg border border-amber/40 bg-amber/10 px-3 py-2.5 text-xs text-amber">
-                    ⚠ Nesse ritmo de <span className="font-semibold">{viabilidade.horasSemana}h/semana</span>, fechar o edital
+                    Nesse ritmo de <span className="font-semibold">{viabilidade.horasSemana}h/semana</span>, fechar o edital
                     levaria ~<span className="font-semibold">{viabilidade.semanasNecessarias} semanas</span>, mais que os{' '}
                     {viabilidade.prazoMeses} meses ({viabilidade.semanasDisponiveis} semanas) que você quer.
                     <span className="mt-1 block">

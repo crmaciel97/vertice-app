@@ -35,7 +35,7 @@ export default function CardProjecaoConclusao({ projecao }) {
     return (
       <div className="card border-performance-green/30 bg-performance-green/5">
         <p className="eyebrow">PROJEÇÃO DE CONCLUSÃO DO EDITAL</p>
-        <p className="mt-2 font-display text-lg font-semibold text-performance-green">Edital 100% consolidado. 🎉</p>
+        <p className="mt-2 font-display text-lg font-semibold text-performance-green">Edital 100% consolidado.</p>
       </div>
     )
   }

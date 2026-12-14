@@ -8,7 +8,6 @@ function formatarTempo(segundos) {
   return `${m}min ${String(s).padStart(2, '0')}s`
 }
 
-const MEDALHA = { 1: '🥇', 2: '🥈', 3: '🥉' }
 
 // Ranking de desempenho entre usuários do mesmo concurso (melhor resultado de cada um,
 // nota desc com tempo como desempate). Mostra posição, primeiro nome, nota e tempo;
@@ -60,7 +59,7 @@ export default function RankingSimulados({ targetExamId }) {
             }`}
           >
             <div className="flex items-center gap-3">
-              <span className="w-6 text-center font-mono text-xs text-muted">{MEDALHA[r.posicao] ?? `${r.posicao}º`}</span>
+              <span className="w-6 text-center font-mono text-xs text-muted">{`${r.posicao}º`}</span>
               <span className={r.souEu ? 'font-semibold text-performance-green' : 'text-offwhite'}>
                 {r.nome} {r.souEu && <span className="text-[10px] text-muted">(você)</span>}
               </span>

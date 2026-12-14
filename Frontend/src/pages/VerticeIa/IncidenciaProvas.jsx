@@ -33,7 +33,7 @@ export default function IncidenciaProvas() {
   return (
     <div className="mt-6">
       <div className="rounded-lg border border-amber/30 bg-amber/5 px-4 py-3 text-xs text-amber">
-        ⚠ Estimativa baseada em padrões conhecidos da banca, não é garantia de conteúdo de prova.
+        Estimativa baseada em padrões conhecidos da banca, não é garantia de conteúdo de prova.
       </div>
 
       <form onSubmit={consultar} className="card mt-4 border-slate-2">
