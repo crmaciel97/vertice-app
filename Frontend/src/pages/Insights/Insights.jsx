@@ -136,7 +136,7 @@ export default function Insights() {
       {aplicado && (
         <div className="card mt-6 border-performance-green/30 bg-performance-green/5 text-center">
           <p className="text-sm text-performance-green">
-            Blocos movidos para "Estudo" no seu cronograma. Nada em Trabalho, Sono, Família ou Religião foi tocado.
+            Blocos movidos para “Estudo” no seu cronograma. Nada em Trabalho, Sono, Família ou Religião foi tocado.
           </p>
         </div>
       )}

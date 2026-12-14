@@ -30,7 +30,7 @@ export default function PlanejadoXRealizadoReal() {
 
       {dados.comparativoPorSemana.length === 0 ? (
         <p className="mt-3 text-sm text-muted">
-          Sem dados suficientes ainda — marque blocos de "Estudo" no Cronograma e registre sessões reais em "Estudar" para essa
+          Sem dados suficientes ainda — marque blocos de “Estudo” no Cronograma e registre sessões reais em “Estudar” para essa
           comparação aparecer.
         </p>
       ) : (

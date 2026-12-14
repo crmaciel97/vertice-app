@@ -181,7 +181,7 @@ export default function CardProjecaoConclusao({ projecao }) {
 
       {projecao.projecaoPeloCronograma?.semHorasAlocadas && (
         <div className="mt-3 rounded-lg border border-amber/20 bg-amber/5 px-3 py-2.5 text-xs text-amber">
-          Você ainda não tem nenhum bloco de "Estudo" no Cronograma — gere sua agenda automática para ver a projeção baseada
+          Você ainda não tem nenhum bloco de “Estudo” no Cronograma — gere sua agenda automática para ver a projeção baseada
           no seu planejamento real.
         </div>
       )}

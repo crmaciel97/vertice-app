@@ -26,7 +26,7 @@ export default function CardBancoDeHoras() {
           Estudar agora
         </Link>
       </div>
-      <p className="mt-3 border-t border-performance-green/20 pt-3 text-sm italic text-offwhite">"{dados.frase}"</p>
+      <p className="mt-3 border-t border-performance-green/20 pt-3 text-sm italic text-offwhite">“{dados.frase}”</p>
     </div>
   )
 }

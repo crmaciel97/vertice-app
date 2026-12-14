@@ -180,7 +180,7 @@ export default function Cronograma() {
       <p className="eyebrow">PLANO DE ESTUDOS · CRONOGRAMA</p>
       <h1 className="mt-2 font-display text-3xl font-bold">Sua agenda semanal</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted">
-        Clique numa célula para marcar o que acontece naquele horário. Isso vira o "tempo protegido" da sua semana —
+        Clique numa célula para marcar o que acontece naquele horário. Isso vira o “tempo protegido” da sua semana —
         preenchimento 100% manual, sem sugestão automática.
       </p>
 

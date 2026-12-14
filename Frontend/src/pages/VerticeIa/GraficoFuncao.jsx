@@ -18,7 +18,7 @@ function compilarExpr(expr) {
   const js = expr.replace(/\^/g, '**')
   // tira tokens permitidos e 'x'; se restar letra/símbolo proibido, rejeita.
   const resto = js.replace(/sqrt|sin|cos|tan|exp|log|abs|pi|e|x/g, '')
-  if (/[A-Za-z_$`'"\[\]{};=]/.test(resto)) return null
+  if (/[A-Za-z_$`'"[\]{};=]/.test(resto)) return null
   // só pode conter dígitos, operadores, parênteses, ponto, vírgula e espaço agora.
   if (!/^[0-9+\-*/().,\s]*$/.test(resto)) return null
   try {

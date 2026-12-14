@@ -42,7 +42,7 @@ export default function EtapaRotina({ respostas, atualizar, avancar, voltar }) {
       <p className="eyebrow">4 DE 8 · SUA ROTINA</p>
       <h1 className="mt-2 font-display text-2xl font-bold">Quando você não pode estudar?</h1>
       <p className="mt-2 text-sm text-muted">
-        Sono, refeições, exercício e compromissos fixos (seg-sex). Isso vira "tempo protegido" no seu plano.
+        Sono, refeições, exercício e compromissos fixos (seg-sex). Isso vira “tempo protegido” no seu plano.
       </p>
 
       <div className="mt-6 space-y-3">
