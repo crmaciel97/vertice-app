@@ -5,6 +5,7 @@ import { Simbolo } from '../../components/Logo.jsx'
 import EstadoVazio from '../../components/EstadoVazio.jsx'
 import { exportarBizusParaImpressao } from './exportarBizus.js'
 import SugerirBizusForm from './SugerirBizusForm.jsx'
+import Icone from '../../components/Icone.jsx'
 
 const TIPOS = [
   { valor: 'mnemonico', label: 'Mnemônico' },
@@ -106,7 +107,7 @@ export default function Bizus() {
             apenasFavoritos ? 'border-amber bg-amber/10 text-amber' : 'border-slate-2 text-muted'
           }`}
         >
-          ★ Favoritos
+          Favoritos
         </button>
 
         <button
@@ -175,7 +176,7 @@ export default function Bizus() {
             + Novo bizu
           </button>
           <button onClick={() => setSugerindo(true)} disabled={!concursoSelecionadoId} className="btn-secondary w-full disabled:opacity-40">
-            ✨ Sugerir com IA
+            Sugerir com IA
           </button>
         </div>
       )}
@@ -199,8 +200,12 @@ export default function Bizus() {
                   </p>
                   <p className="mt-1 font-display font-semibold text-offwhite">{b.titulo}</p>
                 </div>
-                <button onClick={() => alternarFavorito(b)} className={b.favorito ? 'text-amber' : 'text-muted hover:text-amber'}>
-                  ★
+                <button
+                  onClick={() => alternarFavorito(b)}
+                  aria-label={b.favorito ? 'Remover dos favoritos' : 'Marcar como favorito'}
+                  className={b.favorito ? 'text-amber' : 'text-muted hover:text-amber'}
+                >
+                  <Icone nome="estrela" className="h-4 w-4" />
                 </button>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{b.conteudo}</p>

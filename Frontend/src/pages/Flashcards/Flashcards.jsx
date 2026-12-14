@@ -168,7 +168,7 @@ export default function Flashcards() {
       ) : (
         dados?.todos.length > 0 && (
           <div className="card mt-6 border-slate-2 text-center">
-            <p className="text-sm text-performance-green">Tudo em dia! Nenhum cartão vence hoje. ✅</p>
+            <p className="text-sm text-performance-green">Tudo em dia! Nenhum cartão vence hoje.</p>
             <button onClick={() => iniciarRevisao(dados.todos)} className="btn-secondary mt-3 w-full text-sm">
               Revisar todos mesmo assim (treino livre)
             </button>
@@ -184,7 +184,7 @@ export default function Flashcards() {
         ) : (
           <div className="grid grid-cols-2 gap-2">
             <button onClick={() => setMostrarGerador(true)} className="btn-secondary">
-              ✨ Gerar com IA
+              Gerar com IA
             </button>
             <button onClick={() => setMostrarManual(true)} className="btn-secondary">
               + Criar manual
