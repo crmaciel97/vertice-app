@@ -117,7 +117,8 @@
   .barra-progresso {
     @apply h-2 w-full overflow-hidden rounded-full bg-slate;
   }
-  .barra-progresso > span {
+  /* :where() zera a especificidade, para a cor passada na barra (bg-danger etc.) valer. */
+  .barra-progresso > :where(span) {
     @apply block h-full rounded-full bg-performance-green transition-[width] duration-500;
   }
 

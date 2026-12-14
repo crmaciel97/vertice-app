@@ -10,7 +10,7 @@ export default function AcertoPorGrupo({ titulo, itens, campo }) {
         {itens.map((m) => {
           const cor = m.percentualAcerto >= 70 ? 'bg-electric-cyan' : m.percentualAcerto >= 50 ? 'bg-amber' : 'bg-danger'
           return (
-            <li key={m[campo]} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-sm">
+            <li key={m[campo]} className="grid grid-cols-[minmax(0,6.5rem)_1fr_auto] items-center gap-2 sm:grid-cols-[minmax(0,9rem)_1fr_auto] sm:gap-3 text-sm">
               <span className="truncate text-offwhite" title={m[campo]}>
                 {m[campo]}
               </span>
