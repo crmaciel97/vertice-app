@@ -10,6 +10,7 @@ import { scoreRelevancia, rotuloProcedencia } from '../src/services/bancoQuestoe
 import { calcularProjecaoConclusao, calcularVerticeScore } from '../src/services/motorVertice.js'
 import { precoEfetivo, ehNovembro, podeCriarConcurso, PLANOS as PLANOS_ASSINATURA } from '../src/services/planosAssinatura.js'
 import { analisarViabilidade, modeloParaHorasSemana } from '../src/services/modelosEstudo.js'
+import { planejarRegistroErros } from '../src/services/registroErros.js'
 
 // ---------------------------------------------------------------------------
 // SM-2 (repetição espaçada)
@@ -198,4 +199,26 @@ test('Limite de concursos: Essencial só tem 1, Performance e teste até 3, Elit
   assert.equal(podeCriarConcurso('trial', 3), false)
   assert.equal(podeCriarConcurso('elite', 50), true)
   assert.equal(podeCriarConcurso('desconhecido', 3), false) // cai no limite do teste
+})
+
+// ---------------------------------------------------------------------------
+// Registro automático de erros (sessão com correção imediata)
+// ---------------------------------------------------------------------------
+test('Registro de erros: só erradas respondidas viram entrada; revisão amanhã sem duplicar', () => {
+  const questoes = [
+    { questionId: 'q1', respostaDada: 'a', acertou: true, syllabusItemId: 'i1', disciplina: 'Português' },
+    { questionId: 'q2', respostaDada: 'b', acertou: false, syllabusItemId: 'i2', disciplina: 'Constitucional', banca: 'FGV' },
+    { questionId: 'q3', respostaDada: null, acertou: false, syllabusItemId: 'i3' }, // em branco
+    { questionId: 'q4', respostaDada: 'c', acertou: false, syllabusItemId: 'i2' }, // mesmo assunto
+    { questionId: 'q5', respostaDada: 'd', acertou: false, syllabusItemId: 'i4' }, // já tem revisão pendente
+    { questionId: 'q6', respostaDada: 'e', acertou: false }, // sem assunto
+  ]
+  const r = planejarRegistroErros(questoes, new Set(['i4']), '2026-12-31')
+  assert.equal(r.dataRevisao, '2027-01-01')
+  assert.equal(r.entradasCaderno.length, 4)
+  assert.equal(r.entradasCaderno[0].banca, 'FGV')
+  assert.equal(r.entradasCaderno[3].disciplina, 'Sem disciplina')
+  assert.equal(r.entradasCaderno[3].revisao_agendada_em, null)
+  assert.deepEqual(r.revisoes.map((x) => x.syllabus_item_id), ['i2'])
+  assert.equal(r.revisoes[0].tipo, 'questao')
 })

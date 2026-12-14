@@ -3,6 +3,7 @@ import { chamarIaJson, IaNaoConfiguradaError } from '../services/ia.js'
 import { debitarCreditos, LimiteIaAtingidoError } from '../services/creditosIa.js'
 import { recalcularClassificacaoDesempenho } from '../services/analiseDesempenho.js'
 import { creditarQuestoesCertas, creditarSimuladoConcluido } from '../services/vPoints.js'
+import { planejarRegistroErros } from '../services/registroErros.js'
 
 const CUSTO_CREDITOS_POR_QUESTAO = 1
 
@@ -186,7 +187,9 @@ export async function gerarSimulado(req, res) {
 // POST /simulados/:id/responder — grava as respostas do usuário questão a questão,
 // calcula o resultado agregado e dispara o recálculo de classificação forte/fraco/atenção.
 export async function responderSimulado(req, res) {
-  const { respostas, targetExamId, tempoTotalSegundos } = req.body // [{ questionId, respostaDada, tempoGastoSegundos }]
+  // registrarErros (sessão com correção imediata): as erradas vão sozinhas para o Caderno de
+  // Erros e o assunto ganha revisão para amanhã (services/registroErros.js).
+  const { respostas, targetExamId, tempoTotalSegundos, registrarErros = false } = req.body // [{ questionId, respostaDada, tempoGastoSegundos }]
   if (!Array.isArray(respostas) || respostas.length === 0) {
     return res.status(400).json({ erro: 'respostas é obrigatório.' })
   }
@@ -194,7 +197,7 @@ export async function responderSimulado(req, res) {
   const questionIds = respostas.map((r) => r.questionId)
   const { data: questoes } = await supabaseAdmin
     .from('questions')
-    .select('id, enunciado, alternativas, resposta_correta, justificativa, syllabus_item_id, syllabus_subject_id')
+    .select('id, enunciado, alternativas, resposta_correta, justificativa, syllabus_item_id, syllabus_subject_id, banca')
     .in('id', questionIds)
   const questaoPorId = Object.fromEntries((questoes ?? []).map((q) => [q.id, q]))
 
@@ -285,7 +288,83 @@ export async function responderSimulado(req, res) {
     }
   })
 
-  res.status(201).json({ resultado, totalAcertos, totalQuestoes: respostas.length, nota, questoes: detalheQuestoes })
+  let registro = null
+  if (registrarErros) {
+    registro = await registrarErrosDaSessao(
+      req.usuario.id,
+      detalheQuestoes.map((d) => ({
+        ...d,
+        syllabusItemId: questaoPorId[d.questionId]?.syllabus_item_id ?? null,
+        banca: questaoPorId[d.questionId]?.banca ?? null,
+      })),
+    )
+  }
+
+  res.status(201).json({ resultado, totalAcertos, totalQuestoes: respostas.length, nota, questoes: detalheQuestoes, registro })
+}
+
+// Grava no Caderno de Erros e agenda as revisões dos erros da sessão. Falha aqui não
+// derruba o resultado (já salvo): devolve null e o aluno ainda pode adicionar à mão.
+async function registrarErrosDaSessao(userId, questoes) {
+  try {
+    const itemIds = [...new Set(questoes.map((q) => q.syllabusItemId).filter(Boolean))]
+    let pendentes = new Set()
+    if (itemIds.length > 0) {
+      const { data } = await supabaseAdmin
+        .from('reviews')
+        .select('syllabus_item_id')
+        .eq('user_id', userId)
+        .eq('concluida', false)
+        .in('syllabus_item_id', itemIds)
+      pendentes = new Set((data ?? []).map((r) => r.syllabus_item_id))
+    }
+
+    const hoje = new Date().toISOString().slice(0, 10)
+    const { entradasCaderno, revisoes, dataRevisao } = planejarRegistroErros(questoes, pendentes, hoje)
+
+    if (entradasCaderno.length > 0) {
+      const { error } = await supabaseAdmin.from('error_notebook').insert(entradasCaderno.map((e) => ({ ...e, user_id: userId })))
+      if (error) throw error
+    }
+    if (revisoes.length > 0) {
+      const { error } = await supabaseAdmin.from('reviews').insert(revisoes.map((r) => ({ ...r, user_id: userId })))
+      if (error) throw error
+    }
+    return { errosNoCaderno: entradasCaderno.length, revisoesAgendadas: revisoes.length, dataRevisao }
+  } catch (erro) {
+    console.error('[registrarErrosDaSessao]', erro)
+    return null
+  }
+}
+
+// POST /mock-exams/:id/conferir — correção imediata de UMA questão, durante a sessão.
+// Só confere questões vinculadas a um simulado do próprio aluno. Não grava nada: o
+// registro oficial (tentativas, nota, V-Points) continua sendo feito em /responder.
+export async function conferirQuestao(req, res) {
+  const { questionId, respostaDada } = req.body
+  if (!questionId || !respostaDada) return res.status(400).json({ erro: 'questionId e respostaDada são obrigatórios.' })
+
+  const { data: vinculo } = await supabaseAdmin
+    .from('mock_exam_questions')
+    .select('question_id')
+    .eq('user_id', req.usuario.id)
+    .eq('mock_exam_id', req.params.id)
+    .eq('question_id', questionId)
+    .maybeSingle()
+  if (!vinculo) return res.status(404).json({ erro: 'Questão não encontrada neste simulado.' })
+
+  const { data: questao, error } = await supabaseAdmin
+    .from('questions')
+    .select('resposta_correta, justificativa')
+    .eq('id', questionId)
+    .single()
+  if (error || !questao?.resposta_correta) return res.status(422).json({ erro: 'Esta questão está sem gabarito.' })
+
+  res.json({
+    acertou: respostaDada === questao.resposta_correta,
+    respostaCorreta: questao.resposta_correta,
+    justificativa: questao.justificativa ?? null,
+  })
 }
 
 // GET /mock-exams/:id/detalhe — mesmo formato de detalhe por questão que
@@ -309,7 +388,7 @@ export async function obterDetalheSimulado(req, res) {
   const questionIds = attempts.map((a) => a.question_id)
   const { data: questoes } = await supabaseAdmin
     .from('questions')
-    .select('id, enunciado, alternativas, resposta_correta, justificativa, syllabus_item_id, syllabus_subject_id')
+    .select('id, enunciado, alternativas, resposta_correta, justificativa, syllabus_item_id, syllabus_subject_id, banca')
     .in('id', questionIds)
   const questaoPorId = Object.fromEntries((questoes ?? []).map((q) => [q.id, q]))
 
