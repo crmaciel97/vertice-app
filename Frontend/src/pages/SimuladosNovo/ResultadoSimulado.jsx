@@ -20,7 +20,7 @@ function BotaoCadernoErros({ questao }) {
   }
 
   if (estado === 'enviado') {
-    return <span className="text-xs text-performance-green">Adicionado ao Caderno de Erros ✓</span>
+    return <span className="text-xs text-performance-green">Adicionado ao caderno de erros</span>
   }
 
   return (
@@ -30,7 +30,7 @@ function BotaoCadernoErros({ questao }) {
   )
 }
 
-function CardQuestaoResultado({ questao, indice }) {
+function CardQuestaoResultado({ questao, indice, jaNoCaderno }) {
   return (
     <div className={`card border-slate-2 ${questao.acertou ? '' : 'border-danger/30'}`}>
       <div className="flex items-start justify-between gap-3">
@@ -69,7 +69,9 @@ function CardQuestaoResultado({ questao, indice }) {
         </div>
       )}
 
-      {!questao.acertou && (
+      {!questao.acertou && questao.respostaDada && jaNoCaderno ? (
+        <p className="mt-3 border-t border-slate pt-3 text-xs text-muted">Já está no caderno de erros.</p>
+      ) : !questao.acertou && (
         <div className="mt-3 border-t border-slate pt-3">
           <BotaoCadernoErros questao={questao} />
         </div>
@@ -82,6 +84,7 @@ export default function ResultadoSimulado({ resultado, aoFechar, reaberto = fals
   const questoes = resultado.questoes ?? []
   const erradas = questoes.filter((q) => !q.acertou)
   const acertadas = questoes.filter((q) => q.acertou)
+  const registro = resultado.registro ?? null
 
   return (
     <div className="mx-auto max-w-2xl pb-16">
@@ -94,6 +97,15 @@ export default function ResultadoSimulado({ resultado, aoFechar, reaberto = fals
         {!reaberto && (
           <p className="mt-1 text-xs text-muted">A classificação de matérias fortes/fracas em Desempenho já foi atualizada.</p>
         )}
+        {registro && registro.errosNoCaderno > 0 && (
+          <p className="mx-auto mt-4 max-w-md rounded-lg border border-slate-2 px-4 py-3 text-sm text-muted">
+            <span className="text-offwhite">
+              {registro.errosNoCaderno} {registro.errosNoCaderno === 1 ? 'erro foi' : 'erros foram'} para o caderno de erros.
+            </span>{' '}
+            {registro.revisoesAgendadas > 0 &&
+              `Revisão marcada para ${new Date(`${registro.dataRevisao}T12:00:00`).toLocaleDateString('pt-BR')}.`}
+          </p>
+        )}
       </div>
 
       {questoes.length > 0 && (
@@ -103,7 +115,7 @@ export default function ResultadoSimulado({ resultado, aoFechar, reaberto = fals
               <p className="eyebrow mb-3">QUESTÕES ERRADAS ({erradas.length})</p>
               <div className="space-y-3">
                 {erradas.map((q) => (
-                  <CardQuestaoResultado key={q.questionId} questao={q} indice={questoes.indexOf(q)} />
+                  <CardQuestaoResultado key={q.questionId} questao={q} indice={questoes.indexOf(q)} jaNoCaderno={Boolean(registro)} />
                 ))}
               </div>
             </div>

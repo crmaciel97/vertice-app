@@ -105,6 +105,7 @@ export default function Simulados() {
       <ExecutarSimulado
         simulado={simuladoEmExecucao.simulado}
         questoes={simuladoEmExecucao.questoes}
+        correcao={simuladoEmExecucao.correcao}
         concursoId={concursoSelecionadoId}
         aoFinalizar={aoFinalizarExecucao}
       />
