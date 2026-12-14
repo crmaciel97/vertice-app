@@ -7,7 +7,7 @@
 # Uso no VPS:  bash /opt/vertice/vertice-app/deploy/vps/10-deploy-redesign.sh
 set -e
 APP="${APP:-/opt/vertice/vertice-app}"
-COMPOSE="docker compose -f $APP/deploy/docker-compose.vertice.yml"
+COMPOSE="docker compose --project-directory $APP -f $APP/deploy/docker-compose.vertice.yml"
 cd "$APP"
 
 echo "== 1. Código"
