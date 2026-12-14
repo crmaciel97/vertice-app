@@ -229,7 +229,7 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
               {!analisando && viabilidade && !viabilidade.semEdital && !viabilidade.dadosInsuficientes && (
                 viabilidade.viavel ? (
                   <div className="mt-3 rounded-lg border border-performance-green/30 bg-performance-green/5 px-3 py-2.5 text-xs text-performance-green">
-                    ✓ No ritmo de <span className="font-semibold">{viabilidade.horasSemana}h/semana</span>, dá pra cobrir o edital
+                    ✓ No ritmo de <span className="font-semibold">{viabilidade.horasSemana}h/semana</span>, dá para cobrir o edital
                     em cerca de <span className="font-semibold">{viabilidade.semanasNecessarias} semanas</span> — dentro dos{' '}
                     {viabilidade.prazoMeses} meses que você quer.
                     {viabilidade.modeloCorretoParaHoras &&
@@ -376,7 +376,7 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
                 Marque os horários que NUNCA podem virar estudo (refeição, translado, trabalho fixo...)
               </label>
               <p className="mt-1 text-xs text-muted">
-                Clique pra bloquear/desbloquear. O resto, se já tiver algo marcado no Cronograma, pode ser sobrescrito pela
+                Clique para bloquear/desbloquear. O resto, se já tiver algo marcado no Cronograma, pode ser sobrescrito pela
                 agenda automática.
               </p>
 
@@ -411,7 +411,7 @@ export default function ModalGerarAgenda({ targetExamId, config, perfil, aoFecha
                               <td key={d.valor} className="p-0.5">
                                 <button
                                   onClick={() => alternarBloqueio(d.valor, hora)}
-                                  title={bloqueado ? 'Bloqueado — clique pra liberar' : 'Clique pra bloquear'}
+                                  title={bloqueado ? 'Bloqueado — clique para liberar' : 'Clique para bloquear'}
                                   className={`h-5 w-full rounded transition ${
                                     bloqueado
                                       ? 'bg-amber/70'

@@ -83,7 +83,7 @@ export default function Bizus() {
       <p className="eyebrow">BIZUS E TEOREMAS</p>
       <h1 className="mt-2 font-display text-3xl font-bold">Seu cola-mental organizado</h1>
       <p className="mt-2 text-sm text-muted">
-        Mnemônicos, fórmulas, teoremas e macetes — separados por disciplina, prontos pra revisar nos dias antes da prova.
+        Mnemônicos, fórmulas, teoremas e macetes — separados por disciplina, prontos para revisar nos dias antes da prova.
       </p>
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -184,7 +184,7 @@ export default function Bizus() {
         <div className="mt-6">
           <EstadoVazio
             titulo="Nenhum bizu salvo ainda"
-            descricao="Salve mnemônicos, fórmulas e macetes aqui pra revisar tudo de uma vez perto da prova."
+            descricao="Salve mnemônicos, fórmulas e macetes aqui para revisar tudo de uma vez perto da prova."
           />
         </div>
       ) : (

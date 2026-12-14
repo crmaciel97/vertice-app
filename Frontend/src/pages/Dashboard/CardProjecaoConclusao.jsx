@@ -149,7 +149,7 @@ export default function CardProjecaoConclusao({ projecao }) {
         <div className="mt-3 rounded-lg bg-obsidian/60 px-3 py-2 text-xs text-amber">
           Seu modelo de estudo planeja <span className="font-semibold">{projecao.horasSemanaisPlanejadas}h/semana</span>, mas
           você estudou só <span className="font-semibold">{projecao.horasEstudadasUltimaSemana}h</span> na última semana — isso
-          provavelmente está puxando sua projeção pra trás.
+          provavelmente está puxando sua projeção para trás.
         </div>
       )}
 

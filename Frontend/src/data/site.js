@@ -4,9 +4,8 @@
 // [PREENCHER: e-mail de suporte, ex.: contato@verticeaprova.com.br]
 export const EMAIL_SUPORTE = ''
 
-// Exigido pelo Decreto 7.962/2013 para venda pela internet. Se abrir empresa, trocar
-// por "Razão social · CNPJ".
-export const IDENTIFICACAO_VENDEDOR = 'Carlos Augusto Maciel Estrela · CPF 157.782.277-36'
+// Crédito de desenvolvimento exibido no rodapé.
+export const IDENTIFICACAO_VENDEDOR = 'Desenvolvido por Carlos Augusto Maciel Estrela'
 
 // Produto ainda sem uso público (dez/2026). Quando houver, preencher com o nº real de
 // provas e questões, conferido no banco. Ex.: { provas: 120, questoes: 9800 }.
