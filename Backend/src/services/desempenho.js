@@ -187,7 +187,7 @@ async function calcularDesempenhoSimulados(userId, targetExamId, desde) {
   const simulados = (simuladosBrutos ?? []).filter((s) => s.mock_results?.length > 0)
 
   if (simulados.length === 0) {
-    return { historico: [], mediaGeral: 0, totalSimulados: 0, notaPorMateria: [], semDados: true }
+    return { historico: [], mediaGeral: 0, totalSimulados: 0, notaPorMateria: [], notaPorBanca: [], semDados: true }
   }
 
   const historico = simulados.map((s) => ({
@@ -205,6 +205,7 @@ async function calcularDesempenhoSimulados(userId, targetExamId, desde) {
   // question_attempts -> questions.syllabus_item_id -> syllabus_subjects
   const idsGeradosSistema = simulados.filter((s) => s.tipo === 'gerado_sistema').map((s) => s.id)
   let notaPorMateria = []
+  let notaPorBanca = []
   if (idsGeradosSistema.length > 0) {
     const { data: vinculos } = await supabaseAdmin
       .from('mock_exam_questions')
@@ -215,10 +216,15 @@ async function calcularDesempenhoSimulados(userId, targetExamId, desde) {
     if (questionIds.length > 0) {
       const { data: questoes } = await supabaseAdmin
         .from('questions')
-        .select('id, syllabus_item_id, syllabus_items(syllabus_subject_id, syllabus_subjects(nome))')
+        .select('id, banca, disciplina, syllabus_item_id, syllabus_items(syllabus_subject_id, syllabus_subjects(nome))')
         .in('id', questionIds)
-      const disciplinaPorQuestao = Object.fromEntries(
-        (questoes ?? []).map((q) => [q.id, q.syllabus_items?.syllabus_subjects?.nome ?? null]),
+      // Matéria: a do edital do aluno; para questão de prova real sem vínculo com o
+      // edital, a disciplina registrada na própria questão.
+      const infoPorQuestao = Object.fromEntries(
+        (questoes ?? []).map((q) => [
+          q.id,
+          { disciplina: q.syllabus_items?.syllabus_subjects?.nome ?? q.disciplina ?? null, banca: q.banca ?? null },
+        ]),
       )
 
       const { data: tentativas } = await supabaseAdmin
@@ -227,25 +233,32 @@ async function calcularDesempenhoSimulados(userId, targetExamId, desde) {
         .eq('user_id', userId)
         .in('question_id', questionIds)
 
-      const porMateria = {}
-      for (const t of tentativas ?? []) {
-        const disciplina = disciplinaPorQuestao[t.question_id]
-        if (!disciplina) continue
-        if (!porMateria[disciplina]) porMateria[disciplina] = { total: 0, acertos: 0 }
-        porMateria[disciplina].total += 1
-        if (t.acertou) porMateria[disciplina].acertos += 1
-      }
-
-      notaPorMateria = Object.entries(porMateria)
-        .map(([disciplina, v]) => ({
-          disciplina,
-          totalQuestoes: v.total,
-          totalAcertos: v.acertos,
-          percentualAcerto: Math.round((v.acertos / v.total) * 100),
-        }))
-        .sort((a, b) => a.percentualAcerto - b.percentualAcerto)
+      notaPorMateria = agruparAcertos(tentativas ?? [], infoPorQuestao, 'disciplina')
+      notaPorBanca = agruparAcertos(tentativas ?? [], infoPorQuestao, 'banca')
     }
   }
 
-  return { historico, mediaGeral, totalSimulados: historico.length, notaPorMateria, semDados: false }
+  return { historico, mediaGeral, totalSimulados: historico.length, notaPorMateria, notaPorBanca, semDados: false }
+}
+
+// Taxa de acerto agrupada por um campo da questão ('disciplina' ou 'banca'), da pior
+// para a melhor. Tentativas sem esse dado ficam de fora. A chave de saída mantém o
+// nome antigo `disciplina` para o agrupamento por matéria (usado pelo PDF e gráficos).
+export function agruparAcertos(tentativas, infoPorQuestao, campo) {
+  const grupos = {}
+  for (const t of tentativas) {
+    const chave = infoPorQuestao[t.question_id]?.[campo]
+    if (!chave) continue
+    if (!grupos[chave]) grupos[chave] = { total: 0, acertos: 0 }
+    grupos[chave].total += 1
+    if (t.acertou) grupos[chave].acertos += 1
+  }
+  return Object.entries(grupos)
+    .map(([nome, v]) => ({
+      [campo]: nome,
+      totalQuestoes: v.total,
+      totalAcertos: v.acertos,
+      percentualAcerto: Math.round((v.acertos / v.total) * 100),
+    }))
+    .sort((a, b) => a.percentualAcerto - b.percentualAcerto)
 }

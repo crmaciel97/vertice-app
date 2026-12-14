@@ -11,6 +11,7 @@ import { calcularProjecaoConclusao, calcularVerticeScore } from '../src/services
 import { precoEfetivo, ehNovembro, podeCriarConcurso, PLANOS as PLANOS_ASSINATURA } from '../src/services/planosAssinatura.js'
 import { analisarViabilidade, modeloParaHorasSemana } from '../src/services/modelosEstudo.js'
 import { planejarRegistroErros } from '../src/services/registroErros.js'
+import { agruparAcertos } from '../src/services/desempenho.js'
 
 // ---------------------------------------------------------------------------
 // SM-2 (repetição espaçada)
@@ -221,4 +222,19 @@ test('Registro de erros: só erradas respondidas viram entrada; revisão amanhã
   assert.equal(r.entradasCaderno[3].revisao_agendada_em, null)
   assert.deepEqual(r.revisoes.map((x) => x.syllabus_item_id), ['i2'])
   assert.equal(r.revisoes[0].tipo, 'questao')
+})
+
+test('Desempenho: acerto agrupado por banca, do pior para o melhor, ignorando questão sem banca', () => {
+  const info = { q1: { banca: 'FGV' }, q2: { banca: 'FGV' }, q3: { banca: 'Cebraspe' }, q4: { banca: null } }
+  const tentativas = [
+    { question_id: 'q1', acertou: true },
+    { question_id: 'q2', acertou: false },
+    { question_id: 'q3', acertou: false },
+    { question_id: 'q4', acertou: true },
+  ]
+  const r = agruparAcertos(tentativas, info, 'banca')
+  assert.deepEqual(r, [
+    { banca: 'Cebraspe', totalQuestoes: 1, totalAcertos: 0, percentualAcerto: 0 },
+    { banca: 'FGV', totalQuestoes: 2, totalAcertos: 1, percentualAcerto: 50 },
+  ])
 })

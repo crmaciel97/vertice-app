@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from 'recharts'
 import { bancoDeHorasApi } from '../../services/bancoDeHorasApi.js'
+import { COR } from '../../utils/graficoTema.js'
 
 const LABEL_TECNICA = {
   pomodoro: 'Pomodoro',
@@ -37,13 +38,13 @@ export default function PlanejadoXRealizadoReal() {
         <div className="mt-4 h-56">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={dados.comparativoPorSemana} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#232C38" />
-              <XAxis dataKey="semana" stroke="#8A93A0" fontSize={11} tickLine={false} axisLine={false} />
-              <YAxis stroke="#8A93A0" fontSize={11} tickLine={false} axisLine={false} />
-              <Tooltip contentStyle={{ background: '#151B23', border: '1px solid #232C38', borderRadius: 8, fontSize: 12 }} />
+              <CartesianGrid strokeDasharray="3 3" stroke={COR.linha} />
+              <XAxis dataKey="semana" stroke={COR.texto2} fontSize={11} tickLine={false} axisLine={false} />
+              <YAxis stroke={COR.texto2} fontSize={11} tickLine={false} axisLine={false} />
+              <Tooltip contentStyle={{ background: COR.superficie, border: `1px solid ${COR.linha}`, borderRadius: 8, fontSize: 12 }} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="planejado" name="Planejado" fill="#8A93A0" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="realizado" name="Realizado" fill="#B6F500" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="planejado" name="Planejado" fill={COR.texto2} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="realizado" name="Realizado" fill={COR.acao} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

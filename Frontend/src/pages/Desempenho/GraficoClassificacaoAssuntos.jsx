@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { syllabusApi } from '../../services/syllabusApi.js'
+import { COR } from '../../utils/graficoTema.js'
 
-const COR = { forte: '#B6F500', fraco: '#FF5D62', atencao: '#FFB84D' }
+const COR_CLASSE = { forte: COR.acao, fraco: COR.erro, atencao: COR.alerta }
 const LABEL = { forte: 'Forte', fraco: 'Fraco', atencao: 'Atenção' }
 
 // Item 5 do prompt de correção: classificação forte/fraco/atenção por assunto,
@@ -48,7 +49,7 @@ export default function GraficoClassificacaoAssuntos({ targetExamId }) {
             </div>
             <span
               className="rounded-full px-2.5 py-1 font-mono text-[11px]"
-              style={{ color: COR[item.classificacao_desempenho], backgroundColor: `${COR[item.classificacao_desempenho]}1A` }}
+              style={{ color: COR_CLASSE[item.classificacao_desempenho], backgroundColor: `${COR_CLASSE[item.classificacao_desempenho]}1A` }}
             >
               {LABEL[item.classificacao_desempenho]}
             </span>

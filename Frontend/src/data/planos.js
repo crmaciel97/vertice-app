@@ -15,7 +15,7 @@ export const INCLUSO_EM_TODOS = [
   'Cronômetro de estudo',
   'Questões e simulados de provas reais',
   'Caderno de erros',
-  'Desempenho por matéria', // por banca entra na Fase 3 do redesign
+  'Desempenho por matéria e por banca',
 ]
 
 // Custo em créditos de cada uso de IA (o mesmo cobrado nos controllers do backend).

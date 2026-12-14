@@ -1,4 +1,5 @@
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from 'recharts'
+import { COR } from '../../utils/graficoTema.js'
 
 // Evolução das notas de redação ao longo do tempo — o aluno vê se está melhorando.
 // Usa as redações já avaliadas (essay_evaluations.nota_final), em ordem cronológica.
@@ -36,14 +37,14 @@ export default function EvolucaoRedacao({ redacoes }) {
       <div className="mt-4 h-56">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={dados} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#232C38" />
-            <XAxis dataKey="data" stroke="#8A93A0" fontSize={11} tickLine={false} axisLine={false} />
-            <YAxis stroke="#8A93A0" fontSize={11} tickLine={false} axisLine={false} domain={[0, 'dataMax']} />
+            <CartesianGrid strokeDasharray="3 3" stroke={COR.linha} />
+            <XAxis dataKey="data" stroke={COR.texto2} fontSize={11} tickLine={false} axisLine={false} />
+            <YAxis stroke={COR.texto2} fontSize={11} tickLine={false} axisLine={false} domain={[0, 'dataMax']} />
             <Tooltip
-              contentStyle={{ background: '#151B23', border: '1px solid #2C3644', borderRadius: 8, fontSize: 12 }}
-              labelStyle={{ color: '#F4F6F8' }}
+              contentStyle={{ background: COR.superficie, border: `1px solid ${COR.linhaForte}`, borderRadius: 8, fontSize: 12 }}
+              labelStyle={{ color: COR.texto }}
             />
-            <Line type="monotone" dataKey="nota" stroke="#B6F500" strokeWidth={2} dot={{ r: 3, fill: '#B6F500' }} />
+            <Line type="monotone" dataKey="nota" stroke={COR.acao} strokeWidth={2} dot={{ r: 3, fill: COR.acao }} />
           </LineChart>
         </ResponsiveContainer>
       </div>

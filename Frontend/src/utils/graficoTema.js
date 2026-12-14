@@ -8,6 +8,7 @@ export const COR = {
   texto: '#F4F6F8',
   texto2: '#8A93A0',
   linha: '#232C38',
+  linhaForte: '#2C3644',
   superficie: '#151B23',
 }
 

@@ -1,4 +1,5 @@
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from 'recharts'
+import { COR } from '../../utils/graficoTema.js'
 
 // Gráfico de evolução dos simulados — equivalente ao que a planilha calcula a partir
 // dos números que o usuário registra (acertos/total). Puramente derivado do dado manual.
@@ -16,15 +17,15 @@ export default function GraficoEvolucao({ simulados }) {
       <div className="mt-4 h-56">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={dados} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#232C38" />
-            <XAxis dataKey="data" stroke="#8A93A0" fontSize={11} tickLine={false} axisLine={false} />
-            <YAxis stroke="#8A93A0" fontSize={11} tickLine={false} axisLine={false} domain={[0, 100]} />
+            <CartesianGrid strokeDasharray="3 3" stroke={COR.linha} />
+            <XAxis dataKey="data" stroke={COR.texto2} fontSize={11} tickLine={false} axisLine={false} />
+            <YAxis stroke={COR.texto2} fontSize={11} tickLine={false} axisLine={false} domain={[0, 100]} />
             <Tooltip
-              contentStyle={{ background: '#151B23', border: '1px solid #232C38', borderRadius: 8, fontSize: 12 }}
-              labelStyle={{ color: '#F4F6F8' }}
+              contentStyle={{ background: COR.superficie, border: `1px solid ${COR.linha}`, borderRadius: 8, fontSize: 12 }}
+              labelStyle={{ color: COR.texto }}
               formatter={(valor) => [`${valor}%`, 'Acertos']}
             />
-            <Line type="monotone" dataKey="nota" stroke="#B6F500" strokeWidth={2} dot={{ fill: '#B6F500', r: 3 }} />
+            <Line type="monotone" dataKey="nota" stroke={COR.acao} strokeWidth={2} dot={{ fill: COR.acao, r: 3 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>
