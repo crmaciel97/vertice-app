@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Logo from '../../components/Logo.jsx'
 import ModalCheckout from '../../components/ModalCheckout.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { PLANOS, formatarReais, precoComDesconto, blackFridayAtiva, BLACK_FRIDAY_PERCENTUAL } from '../../data/planos.js'
+import { PLANOS, recursosDoPlano, formatarReais, precoComDesconto, blackFridayAtiva, BLACK_FRIDAY_PERCENTUAL } from '../../data/planos.js'
 
 // Fim do trial: recursos premium bloqueados, mas os dados do usuário são mantidos
 // por 90 dias (seção 5) — nunca apagamos nada aqui, só bloqueamos o acesso. Daqui o
@@ -24,7 +24,7 @@ export default function TrialExpired() {
 
         {bf && (
           <div className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full border border-performance-green/40 bg-performance-green/10 px-4 py-1.5 text-sm font-semibold text-performance-green">
-            🔥 Black Friday — {BLACK_FRIDAY_PERCENTUAL}% off em todos os planos, só em novembro
+            Black Friday: {BLACK_FRIDAY_PERCENTUAL}% off em todos os planos, só em novembro
           </div>
         )}
 
@@ -41,6 +41,11 @@ export default function TrialExpired() {
                   <span className="font-display text-2xl font-extrabold">R$ {formatarReais(precoFinal)}</span>
                   <span className="text-sm text-muted">/mês</span>
                 </p>
+                <ul className="mt-3 space-y-1 text-xs text-muted">
+                  {recursosDoPlano(p).map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
                 <button
                   onClick={() => setPlanoEscolhido({ id: p.id, nome: p.nome, precoExibido: precoFinal })}
                   className={p.destaque ? 'btn-primary mt-4 w-full text-sm' : 'btn-secondary mt-4 w-full text-sm'}

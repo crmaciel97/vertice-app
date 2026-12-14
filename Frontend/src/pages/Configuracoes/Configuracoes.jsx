@@ -6,7 +6,7 @@ import EditarPerfil from './EditarPerfil.jsx'
 import CabecalhoPagina from '../../components/CabecalhoPagina.jsx'
 import ConfirmarAcao from '../../components/ConfirmarAcao.jsx'
 import ModalCheckout from '../../components/ModalCheckout.jsx'
-import { PLANOS, precoComDesconto, blackFridayAtiva, BLACK_FRIDAY_PERCENTUAL } from '../../data/planos.js'
+import { PLANOS, recursosDoPlano, precoComDesconto, blackFridayAtiva, BLACK_FRIDAY_PERCENTUAL } from '../../data/planos.js'
 
 const LABEL_PLANO = { trial: 'Trial (Performance completo)', essencial: 'Essencial', performance: 'Performance', elite: 'Elite' }
 
@@ -81,7 +81,7 @@ export default function Configuracoes() {
 
         {bf && (
           <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-performance-green/40 bg-performance-green/10 px-3 py-1 text-xs font-semibold text-performance-green">
-            🔥 Black Friday — {BLACK_FRIDAY_PERCENTUAL}% off, só em novembro
+            Black Friday: {BLACK_FRIDAY_PERCENTUAL}% off, só em novembro
           </p>
         )}
 
@@ -93,6 +93,11 @@ export default function Configuracoes() {
               <div key={p.id} className={`rounded-xl border p-3 ${p.destaque ? 'border-performance-green/50' : 'border-slate-2'}`}>
                 <p className="font-display text-sm font-semibold">{p.nome}</p>
                 <p className="mt-1 text-xs text-muted">R$ {precoFinal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/mês</p>
+                <ul className="mt-2 space-y-0.5 text-[11px] text-muted">
+                  {recursosDoPlano(p).map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
                 <button
                   onClick={() => setPlanoCheckout({ id: p.id, nome: p.nome, precoExibido: precoFinal })}
                   disabled={atual}

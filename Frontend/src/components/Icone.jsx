@@ -24,6 +24,10 @@ const CAMINHOS = {
   sair: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></>,
   menu: <><path d="M3 6h18M3 12h18M3 18h18" /></>,
   fechar: <><path d="M18 6L6 18M6 6l12 12" /></>,
+  check: <><path d="M5 12.5l4.5 4.5L19 7" /></>,
+  seta: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
+  mais: <><path d="M12 5v14M5 12h14" /></>,
+  relogio: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
 }
 
 export default function Icone({ nome, className = 'h-5 w-5' }) {

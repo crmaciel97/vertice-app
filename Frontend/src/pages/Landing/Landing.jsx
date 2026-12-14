@@ -1,23 +1,25 @@
-import Header from './sections/Header.jsx'
-import Hero from './sections/Hero.jsx'
-import Filosofia from './sections/Filosofia.jsx'
-import Modulos from './sections/Modulos.jsx'
-import PublicoAlvo from './sections/PublicoAlvo.jsx'
+import CabecalhoSite from '../../components/site/CabecalhoSite.jsx'
+import RodapeSite from '../../components/site/RodapeSite.jsx'
+import Topo from './sections/Topo.jsx'
+import ComoFunciona from './sections/ComoFunciona.jsx'
+import Recursos from './sections/Recursos.jsx'
 import Planos from './sections/Planos.jsx'
-import Footer from './sections/Footer.jsx'
+import Depoimentos from './sections/Depoimentos.jsx'
+import Duvidas from './sections/Duvidas.jsx'
 
 export default function Landing() {
   return (
-    <div>
-      <Header />
+    <div className="min-h-screen">
+      <CabecalhoSite />
       <main>
-        <Hero />
-        <Filosofia />
-        <Modulos />
-        <PublicoAlvo />
+        <Topo />
+        <ComoFunciona />
+        <Recursos />
         <Planos />
+        <Depoimentos />
+        <Duvidas />
       </main>
-      <Footer />
+      <RodapeSite />
     </div>
   )
 }

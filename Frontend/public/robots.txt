@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /hoje
+Disallow: /onboarding
+Disallow: /configuracoes
+
+Sitemap: https://verticeaprova.com.br/sitemap.xml

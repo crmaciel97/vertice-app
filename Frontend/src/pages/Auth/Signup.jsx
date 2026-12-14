@@ -82,6 +82,11 @@ export default function Signup() {
         <button type="submit" disabled={carregando} className="btn-primary w-full disabled:opacity-60">
           {carregando ? 'Criando conta...' : 'Criar conta grátis'}
         </button>
+        <p className="text-center text-xs text-muted">
+          Ao criar a conta, você concorda com os{' '}
+          <Link to="/termos" className="underline hover:text-offwhite">Termos de uso</Link> e a{' '}
+          <Link to="/privacidade" className="underline hover:text-offwhite">Política de privacidade</Link>.
+        </p>
       </form>
     </AuthLayout>
   )

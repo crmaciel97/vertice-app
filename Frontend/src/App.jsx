@@ -11,6 +11,8 @@ import Landing from './pages/Landing/Landing.jsx'
 import EmBreve from './pages/EmBreve.jsx'
 import Login from './pages/Auth/Login.jsx'
 const Pricing = lazy(() => import('./pages/Pricing/Pricing.jsx'))
+const Termos = lazy(() => import('./pages/Legal/Termos.jsx'))
+const Privacidade = lazy(() => import('./pages/Legal/Privacidade.jsx'))
 const NaoEncontrada = lazy(() => import('./pages/NaoEncontrada.jsx'))
 
 // Tudo o que vive atrás do login é carregado sob demanda (code-splitting). Antes o
@@ -58,6 +60,8 @@ export default function App() {
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/pricing" element={<Pricing />} />
+          <Route path="/termos" element={<Termos />} />
+          <Route path="/privacidade" element={<Privacidade />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/redefinir-senha" element={<RedefinirSenha />} />
           <Route path="/confirme-seu-email" element={<ConfirmeSeuEmail />} />
