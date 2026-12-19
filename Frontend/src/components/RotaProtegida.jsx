@@ -24,6 +24,11 @@ export default function RotaProtegida() {
     return <Navigate to="/confirme-seu-email" replace />
   }
 
+  // Usuário criado pelo admin com senha temporária: deve trocar antes de continuar.
+  if (profile?.deve_trocar_senha && location.pathname !== '/trocar-senha') {
+    return <Navigate to="/trocar-senha" replace />
+  }
+
   if (profile && !profile.onboarding_concluido && location.pathname !== '/onboarding') {
     return <Navigate to="/onboarding" replace />
   }

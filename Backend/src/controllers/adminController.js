@@ -73,13 +73,14 @@ export async function listarUsuarios(req, res) {
 // PUT /admin/usuarios/:id — edita plano/role/dados do profile. Também é o caminho pra
 // "habilitar acesso completo sem pagamento": mudar plano pra 'elite' direto.
 export async function editarUsuario(req, res) {
-  const { plano, role, nomeCompleto, horasSemanaisDisponiveis } = req.body
+  const { plano, role, nomeCompleto, horasSemanaisDisponiveis, deveTrocarSenha } = req.body
 
   const atualizacao = { atualizado_em: new Date().toISOString() }
   if (plano !== undefined) atualizacao.plano = plano
   if (role !== undefined) atualizacao.role = role
   if (nomeCompleto !== undefined) atualizacao.nome_completo = nomeCompleto
   if (horasSemanaisDisponiveis !== undefined) atualizacao.horas_semanais_disponiveis = horasSemanaisDisponiveis
+  if (deveTrocarSenha !== undefined) atualizacao.deve_trocar_senha = !!deveTrocarSenha
 
   const { data, error } = await supabaseAdmin.from('profiles').update(atualizacao).eq('id', req.params.id).select().single()
   if (error) return res.status(500).json({ erro: error.message })
@@ -105,6 +106,54 @@ export async function excluirUsuario(req, res) {
   const { error } = await supabaseAdmin.auth.admin.deleteUser(req.params.id)
   if (error) return res.status(500).json({ erro: error.message })
   res.status(204).send()
+}
+
+// POST /admin/usuarios — cria conta com e-mail + senha temporária definida pelo admin.
+// O e-mail já sai confirmado (email_confirm: true) para o usuário conseguir logar
+// imediatamente sem precisar de SMTP configurado. O campo deve_trocar_senha em profiles
+// sinaliza que a primeira coisa que o usuário deve fazer é trocar a senha.
+export async function criarUsuario(req, res) {
+  const { email, senhaTemporaria, plano, nomeCompleto } = req.body
+
+  if (!email || !senhaTemporaria) {
+    return res.status(400).json({ erro: 'e-mail e senhaTemporaria são obrigatórios.' })
+  }
+  if (senhaTemporaria.length < 6) {
+    return res.status(400).json({ erro: 'A senha temporária precisa ter pelo menos 6 caracteres.' })
+  }
+
+  const planosValidos = ['trial', 'essencial', 'performance', 'elite']
+  const planoEfetivo = planosValidos.includes(plano) ? plano : 'trial'
+
+  // Cria o usuário no Supabase Auth já com e-mail confirmado
+  const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+    email,
+    password: senhaTemporaria,
+    email_confirm: true,
+    user_metadata: { nome_completo: nomeCompleto ?? '' },
+  })
+
+  if (authError) {
+    const msg = authError.message.includes('already registered') || authError.message.includes('already exists')
+      ? 'Este e-mail já está cadastrado.'
+      : authError.message
+    return res.status(400).json({ erro: msg })
+  }
+
+  const userId = authData.user.id
+
+  // Atualiza o profile com plano e flag de senha temporária
+  await supabaseAdmin
+    .from('profiles')
+    .update({
+      plano: planoEfetivo,
+      nome_completo: nomeCompleto ?? null,
+      deve_trocar_senha: true,
+      atualizado_em: new Date().toISOString(),
+    })
+    .eq('id', userId)
+
+  res.status(201).json({ id: userId, email, plano: planoEfetivo })
 }
 
 // --- Cupons ---

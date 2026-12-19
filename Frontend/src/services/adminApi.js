@@ -10,6 +10,7 @@ export const adminApi = {
     const query = params.toString()
     return api.get(`/admin/usuarios${query ? `?${query}` : ''}`)
   },
+  criarUsuario: (dados) => api.post('/admin/usuarios', dados),
   editarUsuario: (id, dados) => api.put(`/admin/usuarios/${id}`, dados),
   congelarUsuario: (id, congelar) => api.put(`/admin/usuarios/${id}/congelar`, { congelar }),
   excluirUsuario: (id) => api.del(`/admin/usuarios/${id}`),

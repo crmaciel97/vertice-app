@@ -23,6 +23,7 @@ const Signup = lazy(() => import('./pages/Auth/Signup.jsx'))
 const ForgotPassword = lazy(() => import('./pages/Auth/ForgotPassword.jsx'))
 const RedefinirSenha = lazy(() => import('./pages/Auth/RedefinirSenha.jsx'))
 const ConfirmeSeuEmail = lazy(() => import('./pages/Auth/ConfirmeSeuEmail.jsx'))
+const TrocarSenha = lazy(() => import('./pages/Auth/TrocarSenha.jsx'))
 const TrialExpired = lazy(() => import('./pages/Auth/TrialExpired.jsx'))
 const Onboarding = lazy(() => import('./pages/Onboarding/Onboarding.jsx'))
 const Hoje = lazy(() => import('./pages/Hoje/Hoje.jsx'))
@@ -67,8 +68,9 @@ export default function App() {
           <Route path="/confirme-seu-email" element={<ConfirmeSeuEmail />} />
           <Route path="/trial-expired" element={<TrialExpired />} />
 
-          {/* Onboarding: exige sessão + e-mail confirmado, mas roda fora do LayoutApp */}
+          {/* Onboarding e troca de senha obrigatória: exigem sessão mas rodam fora do LayoutApp */}
           <Route element={<RotaProtegida />}>
+            <Route path="/trocar-senha" element={<TrocarSenha />} />
             <Route path="/onboarding" element={<Onboarding />} />
 
             {/* Autenticadas, dentro do menu lateral */}

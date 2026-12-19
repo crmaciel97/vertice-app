@@ -4,6 +4,7 @@ import { verificarAdmin } from '../middlewares/verificarAdmin.js'
 import {
   obterRelatorio,
   listarUsuarios,
+  criarUsuario,
   editarUsuario,
   congelarUsuario,
   excluirUsuario,
@@ -20,6 +21,7 @@ router.use(verificarSessao, verificarAdmin)
 router.get('/relatorio', obterRelatorio)
 
 router.get('/usuarios', listarUsuarios)
+router.post('/usuarios', criarUsuario)
 router.put('/usuarios/:id', editarUsuario)
 router.put('/usuarios/:id/congelar', congelarUsuario)
 router.delete('/usuarios/:id', excluirUsuario)
