@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import RotaProtegida from './components/RotaProtegida.jsx'
 import RotaAdmin from './components/RotaAdmin.jsx'
@@ -67,6 +67,7 @@ export default function App() {
           <Route path="/redefinir-senha" element={<RedefinirSenha />} />
           <Route path="/confirme-seu-email" element={<ConfirmeSeuEmail />} />
           <Route path="/trial-expired" element={<TrialExpired />} />
+          <Route path="/supabase/auth/v1/callback" element={<Navigate to="/hoje" replace />} />
 
           {/* Onboarding e troca de senha obrigatória: exigem sessão mas rodam fora do LayoutApp */}
           <Route element={<RotaProtegida />}>
