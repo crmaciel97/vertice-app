@@ -37,7 +37,7 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         // Não faz cache de chamadas à API nem ao Supabase — sempre dados frescos.
-        navigateFallbackDenylist: [/^\/api/],
+        navigateFallbackDenylist: [/^\/api/, /^\/supabase\//],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.origin === self.location.origin && /\.(png|svg|woff2?)$/.test(url.pathname),
